@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>조건부 독립과 d-분리 — 인과추론 워크북</title>
+<style>
+:root{
+  --bg:#F6F3F1; --surface:#FFFFFF; --fg:#1A1418; --muted:#6F6B6B;
+  --accent:#6E1D26; --accent-soft:#B04B56; --accent-deep:#2D0C10;
+  --border:#B4B0B0;
+  --serif:'Batang','BatangChe','Palatino Linotype','Book Antiqua',Georgia,serif;
+  --sans:'Malgun Gothic','Segoe UI',sans-serif;
+  --mono:'Consolas','D2Coding','Courier New',monospace;
+  --body:10.4pt; --lh:1.82;
+}
+*{box-sizing:border-box}
+:focus-visible{outline:2pt solid var(--accent-soft);outline-offset:2pt}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg)}
+body{font-family:var(--serif);font-size:var(--body);line-height:var(--lh);word-break:keep-all;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wordmark{position:fixed;right:10mm;bottom:6mm;font-family:var(--sans);font-size:8pt;color:var(--muted);z-index:9}
+.book{position:relative}
+.page{position:relative;background:var(--surface);margin:6mm auto;overflow:hidden;
+  border:.5pt solid #E2DAD5}
+.runhead{position:absolute;top:0;left:0;width:100%;height:6mm;font-family:var(--sans);
+  font-size:7.4pt;letter-spacing:.02em;color:var(--muted);
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11mm 20mm 0 22mm;border-bottom:.4pt solid var(--border);margin:0;
+  height:auto;padding-bottom:1.6mm}
+.runhead .rh-r{color:var(--accent)}
+.flow{position:absolute;left:22mm;top:20mm;width:166mm;height:238mm;overflow:hidden}
+.pfoot{position:absolute;bottom:8mm;left:0;width:100%;text-align:center;
+  font-family:var(--sans);font-size:8pt;color:var(--muted);letter-spacing:.08em}
+
+/* 본문 */
+.blk>p:first-child,.blk>h2:first-child,.blk>h3:first-child{margin-top:0}
+p{margin:0 0 3.1mm;text-align:justify;word-break:keep-all;overflow-wrap:normal}
+p.lead{font-size:11.4pt;line-height:1.78;color:var(--accent-deep);text-align:left;
+  border-left:2pt solid var(--accent-soft);padding-left:4mm;margin-bottom:4.4mm}
+h2{font-family:var(--sans);font-size:12.6pt;font-weight:700;color:var(--accent-deep);
+  margin:6.4mm 0 2.6mm;padding-bottom:1.4mm;border-bottom:.5pt solid var(--border);
+  break-after:avoid;letter-spacing:-.01em}
+h3{font-family:var(--sans);font-size:10.6pt;font-weight:700;color:var(--fg);margin:4.4mm 0 1.8mm;break-after:avoid}
+h4{font-family:var(--sans);font-size:9.8pt;font-weight:700;color:var(--muted);margin:3.4mm 0 1.4mm;break-after:avoid}
+ul,ol{margin:0 0 3.2mm;padding-left:5.4mm}
+li{margin-bottom:1.3mm;text-align:justify;word-break:keep-all}
+li::marker{color:var(--accent-soft)}
+b{font-weight:700}
+code{font-family:var(--mono);font-size:9pt;background:#F2EEEB;padding:.3mm 1mm;border-radius:1.2mm;
+  border:.3pt solid #E4DEDA;color:#4A2230}
+a{color:var(--accent);text-decoration:none;border-bottom:.4pt solid var(--accent-soft)}
+blockquote{margin:0 0 3.4mm;padding:2.6mm 4mm;border-left:2pt solid var(--accent-soft);
+  background:#FAF7F5;font-size:10pt;color:#3A3034}
+blockquote cite{display:block;margin-top:1.4mm;font-family:var(--sans);font-size:8pt;color:var(--muted);font-style:normal}
+hr.rule{border:0;border-top:.4pt solid var(--border);margin:4.4mm 0}
+
+/* 수식 */
+.m,.eq{font-family:'Palatino Linotype','Book Antiqua',Georgia,'Batang',serif}
+.m i,.eq i{font-style:italic;padding-right:.35pt}
+.m .mu,.eq .mu{font-style:normal}
+.m .mn,.eq .mn{font-style:normal;font-variant-numeric:lining-nums}
+.m .mo,.eq .mo{font-style:normal;padding:0 .25em}
+.m .mquad,.eq .mquad{display:inline-block;width:1.2em}
+.m .mnot{font-style:normal;padding-right:.1em}
+.m .mrel,.eq .mrel{font-style:normal;padding:0 .28em}
+.m .msp{display:inline-block;width:.3em}
+.m .mprime{font-style:normal;font-size:.72em;vertical-align:.35em;padding-left:.3pt}
+.eq{margin:2.2mm 0 3.6mm;text-align:center;font-size:12.5pt;line-height:1.6;
+  padding:3.4mm 4mm;background:#FBF8F6;border-top:.5pt solid #E6DDD9;border-bottom:.5pt solid #E6DDD9}
+.eqnote{font-family:var(--sans);font-size:8.2pt;color:var(--muted);text-align:center;margin-top:-1.2mm}
+sub,sup{font-size:.68em;line-height:0}
+.mfrac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 1.2pt;
+  font-size:.92em;line-height:1.16}
+.mnum{border-bottom:.5pt solid currentColor;padding:0 1.6pt}
+.msqrt{display:inline-flex;align-items:flex-start}
+.msqrt>.mrad{border-top:.6pt solid currentColor;padding:.3pt .2em 0;margin-left:.05em}
+.macc{position:relative;display:inline-block;line-height:1}
+.macc::after{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;
+  line-height:0;pointer-events:none}
+.macc.hat::after{content:'^';font-size:.72em;top:-.02em;left:50%}
+.macc.bar::after{content:'';left:.02em;right:.02em;top:.02em;transform:none;
+  height:.055em;background:currentColor;border-radius:.03em}
+.macc.tilde::after{content:'~';font-size:.68em;top:-.04em}
+.macc.dot::after{content:'·';font-size:.9em;top:-.16em}
+
+/* 박스 */
+.box{position:relative;margin:2.6mm 0 4mm;padding:3.2mm 4mm 3.2mm 4.4mm;
+  background:#FBF9F8;border-left:2.2pt solid var(--accent-soft)}
+.boxlbl{font-family:var(--sans);font-size:7.4pt;font-weight:700;letter-spacing:.14em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:.9mm}
+.boxt{font-family:var(--sans);font-size:9.8pt;font-weight:700;margin-bottom:1.2mm;color:var(--fg)}
+.boxbody>p:last-child,.boxbody>ul:last-child,.boxbody>ol:last-child{margin-bottom:0}
+.box p{font-size:9.9pt}
+.box.key{background:#F7F5F2;border-left-color:var(--accent)}
+.box.key .boxlbl{color:var(--accent)}
+.box.analogy{background:#F8F5F1;border-left-color:#8C6A3F}
+.box.analogy .boxlbl{color:#8C6A3F}
+.box.warn{background:#FBF5F2;border-left:2.2pt dashed #A9552E}
+.box.warn .boxlbl{color:#A9552E}
+.box.ex{background:#F5F4F7;border-left-color:#5A4E6B;border-left-style:double;border-left-width:3pt}
+.box.ex .boxlbl{color:#5A4E6B}
+.box.ans{background:#F3F5F3;border-left-color:#41603F}
+.box.ans .boxlbl{color:#41603F}
+.box.med{background:#F4F6F7;border-left-color:#3D5A6C}
+.box.med .boxlbl{color:#3D5A6C}
+.box.try{background:#F6F5F1;border-left-color:#6B6A4E}
+.box.try .boxlbl{color:#6B6A4E}
+
+/* 표 */
+.tblwrap{margin:2.4mm 0 4mm}
+.tabcap{font-family:var(--sans);font-size:8pt;color:var(--muted);margin-bottom:1.2mm}
+.lab{font-weight:700;color:var(--accent);letter-spacing:.03em}
+table{width:100%;border-collapse:collapse;font-size:9.2pt;line-height:1.5}
+th,td{padding:1.4mm 2mm;border-bottom:.4pt solid #E7E1DD;vertical-align:top;text-align:left;word-break:keep-all}
+thead th{background:#F4F0ED;font-family:var(--sans);font-size:8.4pt;font-weight:700;
+  border-bottom:.6pt solid var(--border);color:var(--accent-deep)}
+tbody tr:nth-child(even){background:#FCFBFA}
+td.ta-r,th.ta-r{text-align:right}
+td.ta-c,th.ta-c{text-align:center}
+.kv th{width:24%;font-family:var(--sans);font-size:8.6pt;color:var(--accent);background:transparent;border:none;
+  padding-left:0;vertical-align:top;font-weight:700}
+.kv td{border-bottom:.4pt dotted #DDD5D0;font-size:9.4pt}
+.kv tr:nth-child(even){background:transparent}
+
+/* 코드 */
+.codewrap{margin:2.4mm 0 3.8mm;background:#FCFAF9;border:.4pt solid #E2DBD6;border-left:2pt solid #4A3A3F}
+.codecap{font-family:var(--sans);font-size:8pt;color:var(--muted);padding:1.4mm 3mm 0}
+pre{margin:0;padding:2.4mm 3mm 2.8mm;overflow:hidden}
+pre code{display:block;font-family:var(--mono);font-size:8.2pt;line-height:1.62;background:none;border:none;
+  padding:0;color:#241C20;white-space:pre-wrap;word-break:break-word}
+
+/* 그림 */
+figure.fig{margin:2.6mm 0 4.2mm;text-align:center}
+figure.fig svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.figcap{font-family:var(--sans);font-size:8pt;color:var(--muted);margin-top:1.6mm;
+  text-align:left;line-height:1.55}
+.figcap .lab{color:var(--accent)}
+.fig.tall svg{max-height:200mm}
+.fig.small svg{max-width:78%}
+
+/* 장 표지 */
+.chapterhead{margin:0 0 6mm;padding:0 0 4mm;border-bottom:1.6pt solid var(--accent)}
+.chapterhead .chno{font-family:var(--sans);font-size:8pt;font-weight:700;letter-spacing:.34em;
+  color:var(--accent-soft);margin-bottom:3mm}
+.chapterhead h1{font-family:var(--sans);font-size:21pt;line-height:1.28;font-weight:700;
+  color:var(--accent-deep);margin:0 0 2.4mm;letter-spacing:-.02em}
+.chapterhead .chsub{font-family:var(--serif);font-size:9.6pt;color:var(--muted);letter-spacing:.02em}
+
+/* 표지 */
+.coverpage{background:var(--accent-deep);color:#F7F1EE;border:none}
+.cover{position:absolute;inset:0;padding:0;display:flex;flex-direction:column}
+.cover .art{position:absolute;inset:0;overflow:hidden}
+.cover .art svg{width:100%;height:100%;display:block}
+.cover .inner{position:relative;z-index:2;padding:22mm 20mm;display:flex;flex-direction:column;height:100%}
+.cover .kicker{font-family:var(--sans);font-size:9.2pt;letter-spacing:.4em;color:#D9A8A6;text-transform:uppercase}
+.cover h1{font-family:var(--sans);font-size:37pt;line-height:1.16;margin:6mm 0 0;color:#FBF6F3;letter-spacing:-.03em}
+.cover .en{font-family:'Palatino Linotype',Georgia,serif;font-style:italic;font-size:15pt;color:#E3BDBA;margin-top:3mm}
+.cover .sub{font-family:var(--sans);font-size:10.5pt;line-height:1.8;color:#EADAD7;margin-top:7mm;max-width:120mm}
+.cover .meta{margin-top:auto;font-family:var(--sans);font-size:9.2pt;color:#C79C99;line-height:1.9;
+  border-top:.6pt solid rgba(233,196,192,.35);padding-top:4mm}
+.cover .goals{margin-top:8mm;display:flex;gap:4mm}
+.cover .goal{flex:1;border-top:1.4pt solid #B0716F;padding-top:2.6mm;font-family:var(--sans);font-size:9.2pt;color:#E7D2CF;line-height:1.6}
+.cover .goal b{display:block;color:#FBF6F3;font-size:10pt;margin-bottom:1mm}
+
+/* 차례 */
+.tocbox{position:absolute;left:22mm;top:23mm;width:166mm;height:230mm;overflow:hidden}
+.toccontent{padding-top:0}
+.tocrow{display:flex;align-items:baseline;font-size:9.6pt;margin-bottom:1.9mm}
+.tocrow.lvl0{margin-top:3.6mm;font-family:var(--sans);font-size:11pt;font-weight:700;color:var(--accent-deep)}
+.tocrow.lvl1{padding-left:8mm;color:#3C3236;font-size:9.8pt}
+.tocrow .tcn{display:inline-block;width:8mm;color:var(--accent-soft);font-size:8.4pt}
+.tocrow .tt{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.tocrow .tdots{flex:1 1 auto;border-bottom:.5pt dotted #CFC5C0;margin:0 2mm;transform:translateY(-.8mm)}
+.tocrow .tp{font-family:var(--sans);font-size:8.6pt;color:var(--muted)}
+
+/* 화면용 */
+@media screen{
+  body{padding:0;background:var(--bg)}
+  .page{transition:none}
+}
+@page{size:210mm 297mm;margin:0}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+@media print{
+  html,body{background:#FBFAF8}
+  body{font-size:10.4pt}
+  .page{margin:0 !important;width:210mm !important;height:296.6mm !important;
+    break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always;overflow:hidden}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .wordmark{display:none}
+  a{color:var(--accent);border-bottom:none}
+}
+</style>
+</head>
+<body>
+<script id="spec" type="application/json">{"book":"인과추론 워크북","cover":null,"coverArt":"","chapters":[{"title":"조건부 독립과 d-분리","no":8,"blocks":[{"t":"h1","no":8,"text":"조건부 독립과 d-분리","short":"조건부 독립","sub":"데이터로 가정을 반박하는 방법","html":"조건부 독립과 d-분리"},{"t":"lead","html":"<p class=\"lead\">DAG 는 가정이지만, 가정 중 일부는 데이터가 반박할 수 있다. &quot;이 두 변수는 저 변수를 알면 무관하다&quot;는 주장은 표본에서 검정할 수 있다. 통과하면 가정이 그럴듯해지고, 실패하면 DAG 를 고쳐야 한다.<\/p>"},{"t":"h2","txt":"8.1  조건부 독립의 뜻","id":"c8-1","html":"<h2 id=\"c8-1\">8.1  조건부 독립의 뜻<\/h2>"},{"t":"p","html":"<p><span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">⫫<\/span><span class=\"msp\"><\/span><i>B<\/i><span class=\"msp\"><\/span><span class=\"mu\">mid<\/span><span class=\"msp\"><\/span><i>C<\/i><\/span> 는 &quot;<span class=\"m\"><i>C<\/i><\/span> 를 알면 <span class=\"m\"><i>A<\/i><\/span> 와 <span class=\"m\"><i>B<\/i><\/span> 는 서로에 대해 아무 정보도 주지 않는다&quot;는 뜻이다. 수식으로는 모든 <span class=\"m\"><i>a<\/i>,<span class=\"msp\"><\/span><i>b<\/i>,<span class=\"msp\"><\/span><i>c<\/i><\/span> 에 대해 다음이 성립한다.<\/p>"},{"t":"eq","html":"<div class=\"eq\"><i>p<\/i>(<i>a<\/i>,<span class=\"msp\"><\/span><i>b<\/i><span class=\"msp\"><\/span><span class=\"mu\">mid<\/span><span class=\"msp\"><\/span><i>c<\/i>)<span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><i>p<\/i>(<i>a<\/i><span class=\"msp\"><\/span><span class=\"mu\">mid<\/span><span class=\"msp\"><\/span><i>c<\/i>)<span class=\"msp\"><\/span><span class=\"msp\"><\/span><i>p<\/i>(<i>b<\/i><span class=\"msp\"><\/span><span class=\"mu\">mid<\/span><span class=\"msp\"><\/span><i>c<\/i>)<\/div><div class=\"eqnote\">C 를 고정하면 A 와 B 가 곱으로 분해된다<\/div>"},{"t":"h2","txt":"8.2  d-분리: 그림에서 판정하기","id":"c8-2","html":"<h2 id=\"c8-2\">8.2  d-분리: 그림에서 판정하기<\/h2>"},{"t":"p","html":"<p>d-분리는 DAG 에서 두 변수가 조건부 독립인지 <b>그림만 보고<\/b> 판정하는 규칙이다. 경로 하나를 따라가며 각 중간 변수가 경로를 여는지 닫는지 센다.<\/p>"},{"t":"table","html":"<div class=\"tblwrap\"><div class=\"tabcap\"><span class=\"lab\">표<\/span> 8-1  경로 위의 중간 변수 판정<\/div><table><thead><tr><th>중간 변수 모양<\/th><th>조건화 안 함<\/th><th>조건화 함<\/th><\/tr><\/thead><tbody><tr><td class=\"ta-l\">사슬 <span class=\"m\"><span class=\"mo\">→<\/span><span class=\"msp\"><\/span><i>Z<\/i><span class=\"msp\"><\/span><span class=\"mo\">→<\/span><\/span><\/td><td class=\"ta-l\">열림<\/td><td class=\"ta-l\">닫힘<\/td><\/tr><tr><td class=\"ta-l\">포크 <span class=\"m\"><span class=\"mo\">←<\/span><span class=\"msp\"><\/span><i>Z<\/i><span class=\"msp\"><\/span><span class=\"mo\">→<\/span><\/span><\/td><td class=\"ta-l\">열림<\/td><td class=\"ta-l\">닫힘<\/td><\/tr><tr><td class=\"ta-l\">충돌 <span class=\"m\"><span class=\"mo\">→<\/span><span class=\"msp\"><\/span><i>Z<\/i><span class=\"msp\"><\/span><span class=\"mo\">←<\/span><\/span><\/td><td class=\"ta-l\">닫힘<\/td><td class=\"ta-l\">열림<\/td><\/tr><tr><td class=\"ta-l\">충돌의 후손<\/td><td class=\"ta-l\">닫힘<\/td><td class=\"ta-l\">열림<\/td><\/tr><\/tbody><\/table><\/div>"},{"t":"p","html":"<p>모든 경로가 하나라도 닫혀 있으면 d-분리(조건부 독립)다. 하나라도 열려 있으면 d-연결이다.<\/p>"},{"t":"fig","html":"<figure class=\"fig\"><svg viewBox=\"0 0 460 230\" width=\"100%\" role=\"img\" class=\"\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"125\" y=\"26\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"9.5\" fill=\"#6F6B6B\">사슬 A → C → B<\/text><line x1=\"54\" y1=\"90\" x2=\"101\" y2=\"90\" stroke=\"#6F6B6B\" stroke-width=\"1.4\"/><line x1=\"129\" y1=\"90\" x2=\"181\" y2=\"90\" stroke=\"#6F6B6B\" stroke-width=\"1.4\"/><line x1=\"105\" y1=\"80\" x2=\"125\" y2=\"100\" stroke=\"#B04B56\" stroke-width=\"2.4\"/><circle cx=\"40\" cy=\"90\" r=\"14\" fill=\"#fff\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"40\" y=\"93.78\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"10.5\"\n        font-style=\"italic\" fill=\"#1A1418\">A<\/text><circle cx=\"115\" cy=\"90\" r=\"14\" fill=\"#F7F4F2\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"115\" y=\"93.78\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"10.5\"\n        font-style=\"italic\" fill=\"#1A1418\">C<\/text><circle cx=\"195\" cy=\"90\" r=\"14\" fill=\"#fff\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"195\" y=\"93.78\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"10.5\"\n        font-style=\"italic\" fill=\"#1A1418\">B<\/text><text x=\"125\" y=\"152\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"8.5\" fill=\"#6F6B6B\">C 를 조건화하면 차단<\/text><text x=\"355\" y=\"26\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"9.5\" fill=\"#6F6B6B\">충돌 A → C ← B<\/text><line x1=\"284\" y1=\"90\" x2=\"331\" y2=\"90\" stroke=\"#6E1D26\" stroke-width=\"1.4\"/><line x1=\"359\" y1=\"90\" x2=\"411\" y2=\"90\" stroke=\"#6E1D26\" stroke-width=\"1.4\"/><circle cx=\"270\" cy=\"90\" r=\"14\" fill=\"#fff\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"270\" y=\"93.78\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"10.5\"\n        font-style=\"italic\" fill=\"#1A1418\">A<\/text><circle cx=\"345\" cy=\"90\" r=\"14\" fill=\"#fff\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"345\" y=\"93.78\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"10.5\"\n        font-style=\"italic\" fill=\"#1A1418\">C<\/text><circle cx=\"425\" cy=\"90\" r=\"14\" fill=\"#fff\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"425\" y=\"93.78\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"10.5\"\n        font-style=\"italic\" fill=\"#1A1418\">B<\/text><text x=\"355\" y=\"152\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"8.5\" fill=\"#6F6B6B\">C 를 조건화하면 열림<\/text><\/svg><div class=\"figcap\"><span class=\"lab\">그림 8-1<\/span> 왼쪽: 사슬의 중간을 조건화하면 닫힌다. 오른쪽: 충돌을 조건화하면 열린다. 같은 &quot;조건화&quot;인데 결과가 반대다.<\/div><\/figure>"},{"t":"h2","txt":"8.3  데이터로 확인하기","id":"c8-3","html":"<h2 id=\"c8-3\">8.3  데이터로 확인하기<\/h2>"},{"t":"p","html":"<p>부분상관(partial correlation)은 조건부 독립을 근사적으로 검정하는 가장 간단한 도구다. <span class=\"m\"><i>Z<\/i><\/span> 를 조건화한 <span class=\"m\"><i>A<\/i><\/span> 와 <span class=\"m\"><i>B<\/i><\/span> 의 부분상관은, 각각을 <span class=\"m\"><i>Z<\/i><\/span> 로 회귀한 잔차의 상관이다.<\/p>"},{"t":"code","html":"<div class=\"codewrap\"><div class=\"codecap\"><span class=\"lab\">코드<\/span> 8-1 · 부분상관으로 조건부 독립을 확인한다<\/div><pre><code>import numpy as np\n\nrng = np.random.default_rng(20261201)\nn = 20_000\nC = rng.normal(0, 1, n)\nA = C + rng.normal(0, 1, n)\nB = C + rng.normal(0, 1, n)      # A, B 는 C 를 통해서만 연결\nD = A + rng.normal(0, 1, n)      # D 는 A 의 자식(콜라이더의 부모)\n\ndef pcorr(x, y, Z):\n    Z = np.asarray(Z, float).reshape(len(x), -1)\n    M = np.column_stack([np.ones(len(x)), Z])\n    ex = x - M @ np.linalg.lstsq(M, x, rcond=None)[0]\n    ey = y - M @ np.linalg.lstsq(M, y, rcond=None)[0]\n    return np.corrcoef(ex, ey)[0, 1]\n\nprint(f&quot;corr(A,B)       {np.corrcoef(A,B)[0,1]:+.3f}&quot;)   # +0.504\nprint(f&quot;corr(A,B|C)     {pcorr(A,B,C):+.3f}&quot;)            # -0.003\nprint(f&quot;corr(A,B|C,D)   {pcorr(A,B,np.column_stack([C,D])):+.3f}&quot;)<\/code><\/pre><\/div>"},{"t":"table","html":"<div class=\"tblwrap\"><div class=\"tabcap\"><span class=\"lab\">표<\/span> 8-2  검정 결과<\/div><table><thead><tr><th>양<\/th><th>값<\/th><th>해석<\/th><\/tr><\/thead><tbody><tr><td class=\"ta-l\">corr(A, B)<\/td><td class=\"ta-r\">+0.504<\/td><td class=\"ta-l\">교란 C 때문에 커 보인다<\/td><\/tr><tr><td class=\"ta-l\">corr(A, B \\| C)<\/td><td class=\"ta-r\">-0.003<\/td><td class=\"ta-l\">교란을 제거하면 사라진다 → d-분리 확인<\/td><\/tr><tr><td class=\"ta-l\">corr(A, D)<\/td><td class=\"ta-r\">+0.814<\/td><td class=\"ta-l\">D 는 A 의 자식이므로 당연히 강하다<\/td><\/tr><\/tbody><\/table><\/div>"},{"t":"p","html":"<p>Fisher z 변환으로 유의성을 볼 수도 있다. <span class=\"m\"><i>n<\/i><span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">20<\/span>{,}<span class=\"mn\">000<\/span><\/span> 에서 부분상관 <span class=\"m\"><span class=\"mrel\">-<\/span><span class=\"mn\">0.003<\/span><\/span> 의 <span class=\"m\"><i>z<\/i><\/span> 값은 <span class=\"m\"><span class=\"mrel\">-<\/span><span class=\"mn\">0.427<\/span><\/span> 로, 유의수준 1.96 에 한참 못 미친다. 즉 &quot;독립&quot;이라는 가설을 기각하지 못한다.<\/p>"},{"t":"code","html":"<div class=\"codewrap\"><div class=\"codecap\"><span class=\"lab\">코드<\/span> 8-2 · Fisher z 검정<\/div><pre><code>import numpy as np\n\nrng = np.random.default_rng(20261201)\nn = 20_000\nC = rng.normal(0, 1, n)\nA = C + rng.normal(0, 1, n)\nB = C + rng.normal(0, 1, n)\n\ndef pcorr(x, y, Z):\n    Z = np.asarray(Z, float).reshape(len(x), -1)\n    M = np.column_stack([np.ones(len(x)), Z])\n    ex = x - M @ np.linalg.lstsq(M, x, rcond=None)[0]\n    ey = y - M @ np.linalg.lstsq(M, y, rcond=None)[0]\n    return np.corrcoef(ex, ey)[0, 1]\n\ndef fisher_z(r, n, k):\n    &quot;&quot;&quot;k = 조건화한 변수 개수&quot;&quot;&quot;\n    return 0.5 * np.log((1 + r) / (1 - r)) * np.sqrt(n - k - 3)\n\nr = pcorr(A, B, C)\nprint(f&quot;r = {r:+.4f}, z = {fisher_z(r, n, 1):+.3f}&quot;)\nprint(&quot;|z| &lt; 1.96 이면 독립 가설을 기각하지 못한다&quot;)<\/code><\/pre><\/div>"},{"t":"h2","txt":"8.4  가정을 검증하는 절차","id":"c8-4","html":"<h2 id=\"c8-4\">8.4  가정을 검증하는 절차<\/h2>"},{"t":"ol","html":"<ol><li>DAG 에서 <b>검증 가능한 함의<\/b>를 뽑는다 (관측 변수만 포함된 d-분리 진술).<\/li><li>각 함의를 부분상관·회귀·카이제곱으로 검정한다.<\/li><li>모두 통과하면 DAG 가 그럴듯하다. 하나라도 실패하면 그림을 고친다.<\/li><li>어떤 DAG 도 반박되지 않으면, 그중 <b>가장 단순한 것<\/b>을 쓴다(간결성).<\/li><\/ol>"},{"t":"box","html":"<div class=\"box warn\"><div class=\"boxlbl\">주의<\/div><div class=\"boxt\">검증의 한계<\/div><div class=\"boxbody\"><p>d-분리 검정은 DAG 를 <b>반박<\/b>할 수는 있지만 <b>증명<\/b>하지는 못한다. 같은 독립성 집합을 만족하는 여러 DAG(Markov 동치류)가 존재하기 때문이다. 화살표 방향은 별도의 가정(시간 순서, 비가우시안성 등)이 필요하다.<\/p><\/div><\/div>"},{"t":"h2","txt":"8.5  실무에서","id":"c8-5","html":"<h2 id=\"c8-5\">8.5  실무에서<\/h2>"},{"t":"box","html":"<div class=\"box med\"><div class=\"boxlbl\">임상<\/div><div class=\"boxt\">임상 데이터에서 자주 검정하는 것<\/div><div class=\"boxbody\"><p>&quot;중증도(SOFA)를 조건화하면 입원 경로와 사망은 무관해야 한다&quot;는 식의 진술을 검정한다. 만약 강한 잔여 연관이 남으면, 중증도 측정이 불충분하거나 다른 교란이 있다는 신호다. 이때 모형을 확장한다.<\/p><\/div><\/div>"},{"t":"table","html":"<div class=\"tblwrap\"><div class=\"tabcap\"><span class=\"lab\">표<\/span> 8-3  검정 결과에 따른 조치<\/div><table><thead><tr><th>결과<\/th><th>해석<\/th><th>조치<\/th><\/tr><\/thead><tbody><tr><td class=\"ta-l\">예상대로 독립<\/td><td class=\"ta-l\">DAG 가 그럴듯함<\/td><td class=\"ta-l\">다음 단계로<\/td><\/tr><tr><td class=\"ta-l\">연관이 남음<\/td><td class=\"ta-l\">교란 누락 또는 측정 오차<\/td><td class=\"ta-l\">변수 추가, 오차 모형 검토<\/td><\/tr><tr><td class=\"ta-l\">예상과 반대로 연관<\/td><td class=\"ta-l\">충돌을 조건화했을 가능성<\/td><td class=\"ta-l\">DAG 재검토<\/td><\/tr><\/tbody><\/table><\/div>"},{"t":"h2","txt":"8.6  요약","id":"c8-6","html":"<h2 id=\"c8-6\">8.6  요약<\/h2>"},{"t":"ul","html":"<ul><li>조건부 독립은 DAG 의 검증 가능한 함의를 만든다.<\/li><li>d-분리는 그림만으로 판정하는 규칙이다(사슬·포크 닫힘, 충돌 열림).<\/li><li>부분상관 + Fisher z 로 근사 검정한다.<\/li><li>검정은 반박만 가능하고, 방향은 Markov 동치류 때문에 별도 가정이 필요하다.<\/li><\/ul>"},{"t":"h2","txt":"8.7  연습문제","id":"c8-ex","html":"<h2 id=\"c8-ex\">8.7  연습문제<\/h2>"},{"t":"box","html":"<div class=\"box ex\"><div class=\"boxlbl\">연습<\/div><div class=\"boxt\">8-1  d-분리 판정<\/div><div class=\"boxbody\"><p><span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">→<\/span><span class=\"msp\"><\/span><i>C<\/i><span class=\"msp\"><\/span><span class=\"mo\">→<\/span><span class=\"msp\"><\/span><i>D<\/i><\/span>, <span class=\"m\"><i>B<\/i><span class=\"msp\"><\/span><span class=\"mo\">→<\/span><span class=\"msp\"><\/span><i>C<\/i><\/span>. (가) <span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">⫫<\/span><span class=\"msp\"><\/span><i>B<\/i><\/span> 인가? (나) <span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">⫫<\/span><span class=\"msp\"><\/span><i>B<\/i><span class=\"msp\"><\/span><span class=\"mu\">mid<\/span><span class=\"msp\"><\/span><i>C<\/i><\/span> 인가? (다) <span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">⫫<\/span><span class=\"msp\"><\/span><i>B<\/i><span class=\"msp\"><\/span><span class=\"mu\">mid<\/span><span class=\"msp\"><\/span><i>D<\/i><\/span> 인가?<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ex\"><div class=\"boxlbl\">연습<\/div><div class=\"boxt\">8-2  부분상관 손계산<\/div><div class=\"boxbody\"><p><span class=\"m\"><span class=\"mu\">corr<\/span>(<i>A<\/i>,<i>B<\/i>)<span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.6<\/span><\/span>, <span class=\"m\"><span class=\"mu\">corr<\/span>(<i>A<\/i>,<i>C<\/i>)<span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.7<\/span><\/span>, <span class=\"m\"><span class=\"mu\">corr<\/span>(<i>B<\/i>,<i>C<\/i>)<span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.7<\/span><\/span> 이다. 일차 부분상관 공식 <span class=\"m\"><i>r<\/i><sub><span class=\"m\"><i>AB<\/i><span class=\"msp\"><\/span><span class=\"mo\">·<\/span><span class=\"msp\"><\/span><i>C<\/i><\/span><\/sub><span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span>(<i>r<\/i><sub><span class=\"m\"><i>AB<\/i><\/span><\/sub><span class=\"msp\"><\/span><span class=\"mrel\">-<\/span><span class=\"msp\"><\/span><i>r<\/i><sub><span class=\"m\"><i>AC<\/i><\/span><\/sub><span class=\"msp\"><\/span><i>r<\/i><sub><span class=\"m\"><i>BC<\/i><\/span><\/sub>)/<span class=\"msqrt\">√<span class=\"mrad\"><span class=\"m\">(<span class=\"mn\">1<\/span><span class=\"mrel\">-<\/span><i>r<\/i><sub><span class=\"m\"><i>AC<\/i><\/span><\/sub><sup><span class=\"m\"><span class=\"mn\">2<\/span><\/span><\/sup>)(<span class=\"mn\">1<\/span><span class=\"mrel\">-<\/span><i>r<\/i><sub><span class=\"m\"><i>BC<\/i><\/span><\/sub><sup><span class=\"m\"><span class=\"mn\">2<\/span><\/span><\/sup>)<\/span><\/span><\/span><\/span> 로 값을 구하시오.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ex\"><div class=\"boxlbl\">연습<\/div><div class=\"boxt\">8-3  판단<\/div><div class=\"boxbody\"><p>DAG 상 &quot;치료를 조건화하면 부작용과 생존은 독립&quot;이어야 하는데 데이터에서 강한 연관이 나왔다. 가능한 원인 두 가지를 쓰시오.<\/p><\/div><\/div>"},{"t":"h2","txt":"8.8  정답과 해설","id":"c8-sol","html":"<h2 id=\"c8-sol\">8.8  정답과 해설<\/h2>"},{"t":"box","html":"<div class=\"box ans\"><div class=\"boxlbl\">정답<\/div><div class=\"boxt\">8-1<\/div><div class=\"boxbody\"><p>(가) <span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">→<\/span><span class=\"msp\"><\/span><i>C<\/i><span class=\"msp\"><\/span><span class=\"mo\">←<\/span><span class=\"msp\"><\/span><i>B<\/i><\/span> 로 가는 경로의 <span class=\"m\"><i>C<\/i><\/span> 가 충돌점이므로, 조건화하지 않으면 이 경로는 닫혀 있다. 다른 경로가 없으므로 <span class=\"m\"><i>A<\/i><span class=\"msp\"><\/span><span class=\"mo\">⫫<\/span><span class=\"msp\"><\/span><i>B<\/i><\/span> 이다.<\/p><p>(나) <span class=\"m\"><i>C<\/i><\/span> 를 조건화하면 충돌이 열려 <span class=\"m\"><i>A<\/i><\/span> 와 <span class=\"m\"><i>B<\/i><\/span> 가 연관된다. 즉 독립이 아니다.<\/p><p>(다) <span class=\"m\"><i>D<\/i><\/span> 는 <span class=\"m\"><i>C<\/i><\/span> 의 자식, 즉 충돌의 후손이다. 후손을 조건화해도 충돌이 열리므로 <span class=\"m\"><i>A<\/i><\/span> 와 <span class=\"m\"><i>B<\/i><\/span> 는 연관된다.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ans\"><div class=\"boxlbl\">정답<\/div><div class=\"boxt\">8-2<\/div><div class=\"boxbody\"><p>분자 <span class=\"m\"><span class=\"mn\">0.6<\/span><span class=\"msp\"><\/span><span class=\"mrel\">-<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.49<\/span><span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.11<\/span><\/span>. 분모 <span class=\"m\"><span class=\"msqrt\">√<span class=\"mrad\"><span class=\"m\">(<span class=\"mn\">1<\/span><span class=\"mrel\">-<\/span><span class=\"mn\">0.49<\/span>)(<span class=\"mn\">1<\/span><span class=\"mrel\">-<\/span><span class=\"mn\">0.49<\/span>)<\/span><\/span><\/span><span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.51<\/span><\/span>. 따라서 <span class=\"m\"><i>r<\/i><span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.11<\/span>/<span class=\"mn\">0.51<\/span><span class=\"msp\"><\/span><span class=\"mo\">≈<\/span><span class=\"msp\"><\/span><span class=\"mn\">0.216<\/span><\/span>. 조건화로 상관이 크게 줄었지만 0 은 아니다.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ans\"><div class=\"boxlbl\">정답<\/div><div class=\"boxt\">8-3<\/div><div class=\"boxbody\"><p>(1) <b>교란 누락<\/b>: 부작용과 생존을 동시에 흔드는 미관측 변수(예: 중증도)가 있다. (2) <b>측정 오차·시간 순서 오류<\/b>: 부작용이 실제로는 치료 전 상태를 반영하거나, 조건화한 시점이 달라 콜라이더가 열렸다.<\/p><\/div><\/div>"}]}]}</script>
+<script>window.__SPEC__ = JSON.parse(document.getElementById('spec').textContent);</script>
+<script>
+(function () {
+  if (document.documentElement.dataset.paginated) return;
+  var spec = window.__SPEC__;
+  var PX_PER_MM = 96 / 25.4;
+  var PAGE_W = 210, PAGE_H = 297;
+  var ML = 22, MR = 20, MT = 20, MB = 18;   // mm
+  var HEAD_H = 9, FOOT_H = 10;
+  var CONTENT_H = PAGE_H - MT - MB - HEAD_H - FOOT_H;
+  var CONTENT_W = PAGE_W - ML - MR;
+
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  // 측정용 스테이지
+  var root = el('div', 'book');
+  document.body.appendChild(root);
+  var stage = root;
+  stage.style.width = 'auto';
+
+  var pages = [];         // {num, chapter, head, flow:Element}
+  var toc = [];           // {level, title, page, id}
+  var chapterStarts = []; // {idx, title, page}
+  var curChapter = 0;
+
+  function pageMetrics(n) {
+    var p = el('div', 'page');
+    p.style.width = PAGE_W + 'mm';
+    p.style.height = PAGE_H + 'mm';
+    var head = el('div', 'runhead');
+    var flow = el('div', 'flow');
+    flow.style.width = CONTENT_W + 'mm';
+    flow.style.height = CONTENT_H + 'mm';
+    p.appendChild(head); p.appendChild(flow);
+    stage.appendChild(p);
+    return { page: p, head: head, flow: flow };
+  }
+
+  function newPage(chapterTitle) {
+    var m = pageMetrics();
+    m.flow.style.height = CONTENT_H + 'mm';
+    var pn = pages.length + 1;
+    m.page.dataset.page = pn;
+    pages.push({ num: pn, chapter: chapterTitle, ...m, used: 0 });
+    return pages[pages.length - 1];
+  }
+
+  function fits(cur, node) {
+    cur.flow.appendChild(node);
+    var ok = cur.flow.scrollHeight <= cur.flow.clientHeight + 0.5;
+    if (!ok) cur.flow.removeChild(node);
+    return ok;
+  }
+
+  function remaining(cur) {
+    var last = cur.flow.lastElementChild;
+    if (!last) return CONTENT_H;
+    var fr = cur.flow.getBoundingClientRect();
+    var lr = last.getBoundingClientRect();
+    return (fr.bottom - lr.bottom) / PX_PER_MM;
+  }
+
+  // ── 문단 쪼개기: 넘치는 문단을 단어 경계에서 두 쪽으로 나눈다 ──────────────
+  function textNodes(el) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), out = [], n;
+    while ((n = w.nextNode())) out.push(n);
+    return out;
+  }
+
+  function locate(nodes, idx) {
+    var acc = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      var len = nodes[i].length;
+      if (acc + len >= idx) return [nodes[i], idx - acc];
+      acc += len;
+    }
+    var last = nodes[nodes.length - 1];
+    return [last, last.length];
+  }
+
+  function slicePara(p, upto) {
+    var nodes = textNodes(p);
+    if (!nodes.length) return null;
+    var total = nodes.reduce(function (a, n) { return a + n.length; }, 0);
+    if (upto <= 0 || upto >= total) return null;
+    var r1 = document.createRange();
+    r1.setStart(nodes[0], 0);
+    var pos = locate(nodes, upto);
+    r1.setEnd(pos[0], pos[1]);
+    var r2 = document.createRange();
+    r2.setStart(pos[0], pos[1]);
+    r2.setEndAfter(nodes[nodes.length - 1]);
+    var head = p.cloneNode(false), tail = p.cloneNode(false);
+    head.appendChild(r1.cloneContents());
+    tail.appendChild(r2.cloneContents());
+    return [head, tail];
+  }
+
+  function splitAndPlace(cur, node) {
+    var p = node.querySelector('p');
+    if (!p) return null;
+    var nodes = textNodes(p);
+    var total = nodes.reduce(function (a, n) { return a + n.length; }, 0);
+    var lo = 0, hi = total, best = -1;
+    var probe = node.cloneNode(true);
+    while (lo <= hi) {
+      var mid = Math.floor((lo + hi) / 2);
+      // 단어 경계로 스냅
+      var part = slicePara(p, mid);
+      if (!part) { hi = mid - 1; continue; }
+      var test = probe.cloneNode(true);
+      test.querySelector('p').replaceWith(part[0]);
+      cur.flow.appendChild(test);
+      var ok = cur.flow.scrollHeight <= cur.flow.clientHeight + 0.5;
+      cur.flow.removeChild(test);
+      if (ok) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    if (best <= 20) return null;
+    var sp = slicePara(p, best);
+    if (!sp) return null;
+    // 마지막 단어가 잘리지 않게 조정
+    var headHTML = sp[0].innerHTML, tailHTML = sp[1].innerHTML;
+    var lastSpace = headHTML.lastIndexOf(' ');
+    if (lastSpace > headHTML.length - 30 && lastSpace > 0) {
+      tailHTML = headHTML.slice(lastSpace + 1) + ' ' + tailHTML;
+      headHTML = headHTML.slice(0, lastSpace);
+    }
+    var first = node.cloneNode(true);
+    first.querySelector('p').innerHTML = headHTML;
+    cur.flow.appendChild(first);
+    var rest = node.cloneNode(true);
+    rest.querySelector('p').innerHTML = tailHTML;
+    rest.dataset.cont = '1';
+    return rest;
+  }
+
+  // 블록을 배치한다. 반환: {cur: 최종 페이지, rest: 다음 페이지로 넘길 나머지}
+  // 그림은 남는 높이에 맞춰 최대 30% 까지 줄여 배치한다
+  function shrinkFig(cur, node) {
+    var sv = node.querySelector('svg');
+    if (!sv) return false;
+    var avail = remaining(cur) - 14;   // 캡션 자리
+    if (avail < 45) return false;
+    var vb = sv.getAttribute('viewBox').split(' ').map(Number);
+    var ratio = vb[3] / vb[2];
+    var full = CONTENT_W * ratio;
+    if (full <= avail) return false;
+    var naturalH = CONTENT_W * ratio;
+    if (avail < naturalH * 0.72) return false;      // 너무 줄이면 글자가 안 읽힌다 → 다음 쪽으로
+    var wmm = avail * (vb[2] / vb[3]);
+    sv.style.width = wmm + 'mm';
+    sv.style.height = avail + 'mm';
+    sv.style.maxWidth = '100%';
+    node.dataset.shrunk = String(Math.round((avail / naturalH) * 100));
+    return true;
+  }
+
+  function place(cur, node, chTitle) {
+    if (node.dataset.keep === '1') {
+      // 제목은 뒤 내용과 같은 쪽에 있어야 한다: 아래 최소 32mm 를 남긴다
+      if (fits(cur, node) && remaining(cur) >= 32) return { cur: cur, rest: null };
+      cur.flow.lastElementChild && node.parentNode;
+      var ph = cur.head.innerHTML;
+      var np2 = newPage(chTitle);
+      np2.head.innerHTML = ph;
+      np2.flow.appendChild(node);
+      return { cur: np2, rest: null };
+    }
+    if (fits(cur, node)) return { cur: cur, rest: null };
+    if (node.dataset.fig === '1' && shrinkFig(cur, node) && fits(cur, node)) {
+      return { cur: cur, rest: null };
+    }
+    if (node.dataset.split === '1' && !node.dataset.cont) {
+      var rest = splitAndPlace(cur, node);
+      if (rest) return { cur: cur, rest: rest };
+    }
+    var prevHead = cur.head.innerHTML;
+    var np = newPage(chTitle);
+    np.head.innerHTML = prevHead;
+    if (!fits(np, node)) {
+      np.flow.appendChild(node);
+      np.overflow = Math.round((np.flow.scrollHeight - np.flow.clientHeight) / PX_PER_MM);
+    }
+    return { cur: np, rest: null };
+  }
+
+  // TOC 페이지 수 추정값을 이용한 2패스: 페이지 번호가 TOC 삽입 후에도 안정될 때까지 반복
+  function build(tocPageCount) {
+    // reset
+    stage.innerHTML = '';
+    pages = []; toc = []; chapterStarts = [];
+    // 표지
+    if (spec.cover) {
+      var cov = el('div', 'page coverpage');
+      cov.style.width = PAGE_W + 'mm'; cov.style.height = PAGE_H + 'mm';
+      cov.innerHTML = spec.cover.replace('@ART@', spec.coverArt);
+      stage.appendChild(cov);
+      pages.push({ num: 1, chapter: null, cover: true, page: cov, head: null, flow: null });
+    }
+    var lists = [];
+    // TOC (자리표시)
+    var tocPagesActual = tocPageCount;
+    for (var t = 0; t < tocPageCount; t++) {
+      var tp = el('div', 'page tocp');
+      tp.style.width = PAGE_W + 'mm'; tp.style.height = PAGE_H + 'mm';
+      tp.setAttribute('data-toc', '1');
+      tp.innerHTML = '<div class="runhead"><span class="rh-l">' + spec.book + '</span><span class="rh-r">차례</span></div>' +
+        '<div class="tocbox"><div class="toccontent"></div></div>';
+      stage.appendChild(tp);
+      pages.push({ num: pages.length + 1, chapter: null, toc: true, page: tp });
+    }
+
+    // 본문
+    var cur = null;
+    spec.chapters.forEach(function (ch, ci) {
+      ch.blocks.forEach(function (b) {
+        if (b.t === 'h1') {
+          cur = newPage(ch.title);
+          chapterStarts.push({ idx: ci, title: b.text, page: cur.num, id: b.id || ('ch' + ci) });
+          toc.push({ level: 0, title: b.text, page: cur.num, id: b.id || ('ch' + ci), cn: ch.no || b.no });
+          var op = el('div', 'chapterhead');
+          op.innerHTML = '<div class="chno">' + b.no + '</div><h1>' + b.html + '</h1>' +
+            (b.sub ? '<div class="chsub">' + b.sub + '</div>' : '');
+          cur.flow.appendChild(op);
+          cur.head.innerHTML = '<span class="rh-l">' + spec.book + '</span><span class="rh-r">' + b.short + '</span>';
+          cur.first = true;
+          return;
+        }
+        if (b.t === 'h2' && b.toc !== false) {
+          toc.push({ level: 1, title: b.txt, page: cur.num, id: b.id || '' });
+        }
+        if (b.t === 'pb') {
+          var keep = cur; cur = newPage(ch.title); cur.head.innerHTML = keep.head.innerHTML; return;
+        }
+        var node = el('div', 'blk');
+        node.innerHTML = b.html;
+        if (b.t === 'p') node.dataset.split = '1';
+        if (b.t === 'fig') node.dataset.fig = '1';
+        if (b.t === 'h2' || b.t === 'h3' || b.t === 'h4') node.dataset.keep = '1';
+        var guard = 0;
+        while (node && guard++ < 40) {
+          var res = place(cur, node, ch.title);
+          cur = res.cur;
+          node = res.rest;
+        }
+      });
+    });
+
+    // 페이지 번호 + 꼬리말
+    pages.forEach(function (p) {
+      if (p.cover) return;
+      var f = el('div', 'pfoot', String(p.num));
+      f.style.width = PAGE_W + 'mm';
+      p.page.appendChild(f);
+    });
+
+    return { pages: pages, toc: toc, chapterStarts: chapterStarts, tocPages: tocPagesActual };
+  }
+
+  var result = build(2);
+  // 차례가 넘치면 페이지를 늘려 다시 조판한다(최대 6쪽)
+  for (var k = 0; k < 6; k++) {
+    fillToc(result);
+    if (tocLeftover === 0) break;
+    result = build(result.tocPages + 1);
+  }
+
+  function fillToc(result) {
+  var tocConts = Array.prototype.slice.call(document.querySelectorAll('.toccontent'));
+  var idx = 0;
+  tocConts.forEach(function (c) {
+    var buf = '';
+    c.innerHTML = '';
+    while (idx < result.toc.length) {
+      var e = result.toc[idx];
+      var html = '<div class="tocrow lvl' + e.level + '"><span class="tt">' +
+        (e.level === 0 ? '<span class="tcn">' + e.cn + '</span>' : '') + e.title +
+        '</span><span class="tdots"></span><span class="tp">' + e.page + '</span></div>';
+      c.insertAdjacentHTML('beforeend', html);
+      if (c.scrollHeight > c.clientHeight + 1) {
+        if (c.lastElementChild) c.lastElementChild.remove();
+        break;
+      }
+      idx += 1;
+    }
+  });
+  tocLeftover = result.toc.length - idx;
+  }
+  var tocLeftover = 0;
+  result = build(2);
+  for (var k2 = 0; k2 < 6; k2++) {
+    fillToc(result);
+    if (tocLeftover === 0) break;
+    result = build(result.tocPages + 1);
+  }
+
+  // 결과 보고
+  var report = {
+    pages: result.pages.length,
+    chapterStarts: result.chapterStarts,
+    toc: result.toc,
+    overflows: result.pages.filter(function (p) { return p.overflow; }).map(function (p) { return { page: p.num, mm: p.overflow }; }),
+    tocLeftover: tocLeftover,
+    pageHeights: result.pages.map(function (p) { return p.flow && p.flow.scrollHeight ? Math.round(p.flow.scrollHeight / PX_PER_MM) : 0; })
+  };
+  var rep = document.createElement('script');
+  rep.type = 'application/json';
+  rep.id = 'report';
+  rep.textContent = JSON.stringify(report);
+  document.head.appendChild(rep);
+  document.documentElement.dataset.paginated = '1';
+})();
+</script>
+</body></html>

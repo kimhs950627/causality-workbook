@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>인과추론 워크북 — Causality Workbook</title>
+<meta name="description" content="DAG·do-calculus·교란·매개·인과 발견에서 인과 딥러닝까지. 고3 수학과 기초 ML을 아는 독자를 위한 15장 학습 교재."/>
+<style>
+:root{
+  --bg:#F6F3F1; --surface:#FFFFFF; --fg:#1A1418; --muted:#6F6B6B;
+  --accent:#6E1D26; --accent-soft:#B04B56; --deep:#2D0C10; --line:#DCD3CE;
+  --serif:'Batang','Palatino Linotype',Georgia,serif;
+  --sans:'Malgun Gothic','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:var(--serif);font-size:17px;line-height:1.75;word-break:keep-all}
+:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+header{background:var(--deep);color:#F7F1EE;padding:72px 0 56px;position:relative;overflow:hidden}
+header .art{position:absolute;inset:0;opacity:.5}
+header .art svg{width:100%;height:100%;display:block}
+header .wrap{position:relative;z-index:2}
+.kicker{font-family:var(--sans);font-size:12px;letter-spacing:.42em;color:#D9A8A6;text-transform:uppercase}
+h1{font-family:var(--sans);font-size:44px;line-height:1.14;margin:16px 0 0;color:#FBF6F3;letter-spacing:-.03em}
+.en{font-family:'Palatino Linotype',Georgia,serif;font-style:italic;font-size:19px;color:#E3BDBA;margin-top:12px}
+header p{color:#EADAD7;max-width:520px;margin:24px 0 0;font-size:16px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.btn{display:inline-block;font-family:var(--sans);font-size:14px;font-weight:700;
+  padding:13px 22px;border-radius:2px;text-decoration:none;
+  background:#F7F1EE;color:var(--deep);border:1px solid #F7F1EE}
+.btn.ghost{background:transparent;color:#F7F1EE;border-color:#8C4F52}
+.btn:hover{background:#FFFCFA}
+.btn.ghost:hover{background:rgba(247,241,238,.12);color:#FBF6F3}
+main{padding:56px 0 72px}
+h2{font-family:var(--sans);font-size:13px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--accent);margin:0 0 20px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:52px}
+.card{background:var(--surface);border:1px solid var(--line);padding:20px;text-decoration:none;
+  color:inherit;display:block;transition:border-color .15s}
+.card:hover{border-color:var(--accent-soft)}
+.card b{font-family:var(--sans);font-size:12px;color:var(--accent);display:block;margin-bottom:6px;letter-spacing:.04em}
+.card span{font-size:15px;line-height:1.5;display:block}
+.card em{font-family:var(--sans);font-style:normal;font-size:12px;color:var(--muted);display:block;margin-top:8px}
+ol.ch{margin:0 0 52px;padding:0;list-style:none;counter-reset:c}
+ol.ch li{counter-increment:c;display:flex;gap:16px;padding:11px 0;border-bottom:1px solid #EBE4E0;
+  align-items:baseline}
+ol.ch li::before{content:counter(c);font-family:var(--sans);font-size:12px;color:var(--accent-soft);
+  min-width:20px;font-variant-numeric:tabular-nums}
+ol.ch a{color:inherit;text-decoration:none;flex:1}
+ol.ch a:hover{color:var(--accent)}
+ol.ch .pg{font-family:var(--sans);font-size:12px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);margin-bottom:52px}
+.fact{background:var(--surface);padding:18px}
+.fact b{font-family:var(--sans);font-size:26px;color:var(--accent-deep);display:block;line-height:1.2}
+.fact span{font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.06em}
+footer{border-top:1px solid var(--line);padding:28px 0 56px;
+  font-family:var(--sans);font-size:12px;color:var(--muted);line-height:1.8}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:600px){
+  h1{font-size:32px} header{padding:52px 0 44px} .en{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="art">
+    <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="g" cx="50%" cy="20%" r="80%">
+          <stop offset="0%" stop-color="#4A1A20"/><stop offset="60%" stop-color="#2D0C10"/>
+          <stop offset="100%" stop-color="#190708"/>
+        </radialGradient>
+      </defs>
+      <rect width="800" height="400" fill="url(#g)"/>
+      <g stroke="#B0716F" stroke-width="0.8" opacity=".35" fill="none">
+        <path d="M80 120 L240 70 L420 130 L560 60 L700 140"/>
+        <path d="M240 70 L300 220 L420 130"/>
+        <path d="M300 220 L180 300 L360 330 L520 260 L560 60"/>
+        <path d="M520 260 L700 140"/>
+      </g>
+      <g fill="#E3BDBA" opacity=".55">
+        <circle cx="80" cy="120" r="3"/><circle cx="240" cy="70" r="4.5"/>
+        <circle cx="420" cy="130" r="3"/><circle cx="560" cy="60" r="4"/>
+        <circle cx="700" cy="140" r="3"/><circle cx="300" cy="220" r="4.5"/>
+        <circle cx="180" cy="300" r="3"/><circle cx="360" cy="330" r="3.5"/>
+        <circle cx="520" cy="260" r="4.5"/>
+      </g>
+    </svg>
+  </div>
+  <div class="wrap">
+    <div class="kicker">Causality · Workbook</div>
+    <h1>인과추론 워크북</h1>
+    <div class="en">From correlation to counterfactual, with code you can run</div>
+    <p>DAG 로 질문을 다시 쓰고, 백도어로 조정하고, 기계학습으로 추정한다.
+      손으로 푸는 연습문제와 실제로 돌아가는 numpy · pandas · TensorFlow 코드.</p>
+    <div class="cta">
+      <a class="btn" href="build/causality-workbook.pdf">PDF 내려받기 (2.4MB)</a>
+      <a class="btn ghost" href="build/causality-workbook.html">웹에서 읽기</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="facts">
+    <div class="fact"><b>15</b><span>CHAPTERS</span></div>
+    <div class="fact"><b>105</b><span>PAGES</span></div>
+    <div class="fact"><b>44</b><span>EXERCISES</span></div>
+    <div class="fact"><b>35</b><span>CODE BLOCKS</span></div>
+    <div class="fact"><b>145</b><span>BOOKMARKS</span></div>
+  </div>
+
+  <h2>읽는 순서</h2>
+  <ol class="ch">
+    <li><a href="build/chapters/01-상관에서인과로.pdf">상관에서 인과로</a><span class="pg">p.7</span></li>
+    <li><a href="build/chapters/02-교란.pdf">교란</a><span class="pg">p.13</span></li>
+    <li><a href="build/chapters/03-심슨의역설.pdf">심슨의 역설</a><span class="pg">p.20</span></li>
+    <li><a href="build/chapters/04-DAG와do.pdf">DAG 와 do-calculus</a><span class="pg">p.26</span></li>
+    <li><a href="build/chapters/05-조정의도구.pdf">조정의 세 가지 도구</a><span class="pg">p.33</span></li>
+    <li><a href="build/chapters/06-콜라이더.pdf">콜라이더와 선택 편향</a><span class="pg">p.41</span></li>
+    <li><a href="build/chapters/07-매개분석.pdf">매개분석</a><span class="pg">p.47</span></li>
+    <li><a href="build/chapters/08-조건부독립.pdf">조건부 독립과 d-분리</a><span class="pg">p.53</span></li>
+    <li><a href="build/chapters/09-ML조정.pdf">머신러닝으로 조정하기</a><span class="pg">p.58</span></li>
+    <li><a href="build/chapters/10-표현학습.pdf">인과 표현학습</a><span class="pg">p.66</span></li>
+    <li><a href="build/chapters/11-인과발견.pdf">인과 발견</a><span class="pg">p.71</span></li>
+    <li><a href="build/chapters/12-도구변수.pdf">도구변수와 DeepIV</a><span class="pg">p.77</span></li>
+    <li><a href="build/chapters/13-반사실.pdf">반사실과 개인화</a><span class="pg">p.82</span></li>
+    <li><a href="build/chapters/14-민감도.pdf">민감도 분석과 정직성</a><span class="pg">p.87</span></li>
+    <li><a href="build/chapters/15-전체예제.pdf">하나의 임상 질문을 끝까지</a><span class="pg">p.92</span></li>
+  </ol>
+
+  <h2>부록과 원고</h2>
+  <div class="grid">
+    <a class="card" href="build/chapters/90-부록A-기호.pdf"><b>부록 A</b><span>기호와 용어</span><em>찾아보기</em></a>
+    <a class="card" href="build/chapters/91-부록B-연습문제.pdf"><b>부록 B</b><span>연습문제 총정리</span><em>자기 점검 12문</em></a>
+    <a class="card" href="build/chapters/92-부록C-더공부.pdf"><b>부록 C</b><span>더 공부하려면</span><em>책과 도구</em></a>
+    <a class="card" href="build/chapters/00-머리말.pdf"><b>머리말</b><span>이 책을 읽는 법</span><em>독자와 구성</em></a>
+  </div>
+
+  <h2>만든 방식</h2>
+  <p>모든 수치는 <code>tools/verify.py</code> 와 <code>tools/verify_dl.py</code> 를 실제로 실행해 얻은 값이다.
+    신경망 비교(TARNet·CFR·DML·DeepIV)는 numpy 로 직접 학습시켰다.
+    그림은 전부 코드로 그린 SVG 이고, 표지 일러스트도 마찬가지다.
+    조판은 자체 페이지네이터로 A4 고정 판형에 앉히고, PDF 책갈피는 장·절 제목에서 자동 생성한다.</p>
+  <p>재현 방법은 <a href="README.md">README</a> 에 있다.</p>
+
+  <footer>
+    학습용 교재 · 2026<br/>
+    코드 예시는 numpy 2.5 · pandas 3.1 · scikit-learn 1.6 · TensorFlow 2.16 기준<br/>
+    오류 제보나 오타는 이슈로 남겨 주세요.
+  </footer>
+
+</main>
+</body>
+</html>

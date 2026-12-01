@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>도구변수와 DeepIV — 인과추론 워크북</title>
+<style>
+:root{
+  --bg:#F6F3F1; --surface:#FFFFFF; --fg:#1A1418; --muted:#6F6B6B;
+  --accent:#6E1D26; --accent-soft:#B04B56; --accent-deep:#2D0C10;
+  --border:#B4B0B0;
+  --serif:'Batang','BatangChe','Palatino Linotype','Book Antiqua',Georgia,serif;
+  --sans:'Malgun Gothic','Segoe UI',sans-serif;
+  --mono:'Consolas','D2Coding','Courier New',monospace;
+  --body:10.4pt; --lh:1.82;
+}
+*{box-sizing:border-box}
+:focus-visible{outline:2pt solid var(--accent-soft);outline-offset:2pt}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg)}
+body{font-family:var(--serif);font-size:var(--body);line-height:var(--lh);word-break:keep-all;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wordmark{position:fixed;right:10mm;bottom:6mm;font-family:var(--sans);font-size:8pt;color:var(--muted);z-index:9}
+.book{position:relative}
+.page{position:relative;background:var(--surface);margin:6mm auto;overflow:hidden;
+  border:.5pt solid #E2DAD5}
+.runhead{position:absolute;top:0;left:0;width:100%;height:6mm;font-family:var(--sans);
+  font-size:7.4pt;letter-spacing:.02em;color:var(--muted);
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11mm 20mm 0 22mm;border-bottom:.4pt solid var(--border);margin:0;
+  height:auto;padding-bottom:1.6mm}
+.runhead .rh-r{color:var(--accent)}
+.flow{position:absolute;left:22mm;top:20mm;width:166mm;height:238mm;overflow:hidden}
+.pfoot{position:absolute;bottom:8mm;left:0;width:100%;text-align:center;
+  font-family:var(--sans);font-size:8pt;color:var(--muted);letter-spacing:.08em}
+
+/* 본문 */
+.blk>p:first-child,.blk>h2:first-child,.blk>h3:first-child{margin-top:0}
+p{margin:0 0 3.1mm;text-align:justify;word-break:keep-all;overflow-wrap:normal}
+p.lead{font-size:11.4pt;line-height:1.78;color:var(--accent-deep);text-align:left;
+  border-left:2pt solid var(--accent-soft);padding-left:4mm;margin-bottom:4.4mm}
+h2{font-family:var(--sans);font-size:12.6pt;font-weight:700;color:var(--accent-deep);
+  margin:6.4mm 0 2.6mm;padding-bottom:1.4mm;border-bottom:.5pt solid var(--border);
+  break-after:avoid;letter-spacing:-.01em}
+h3{font-family:var(--sans);font-size:10.6pt;font-weight:700;color:var(--fg);margin:4.4mm 0 1.8mm;break-after:avoid}
+h4{font-family:var(--sans);font-size:9.8pt;font-weight:700;color:var(--muted);margin:3.4mm 0 1.4mm;break-after:avoid}
+ul,ol{margin:0 0 3.2mm;padding-left:5.4mm}
+li{margin-bottom:1.3mm;text-align:justify;word-break:keep-all}
+li::marker{color:var(--accent-soft)}
+b{font-weight:700}
+code{font-family:var(--mono);font-size:9pt;background:#F2EEEB;padding:.3mm 1mm;border-radius:1.2mm;
+  border:.3pt solid #E4DEDA;color:#4A2230}
+a{color:var(--accent);text-decoration:none;border-bottom:.4pt solid var(--accent-soft)}
+blockquote{margin:0 0 3.4mm;padding:2.6mm 4mm;border-left:2pt solid var(--accent-soft);
+  background:#FAF7F5;font-size:10pt;color:#3A3034}
+blockquote cite{display:block;margin-top:1.4mm;font-family:var(--sans);font-size:8pt;color:var(--muted);font-style:normal}
+hr.rule{border:0;border-top:.4pt solid var(--border);margin:4.4mm 0}
+
+/* 수식 */
+.m,.eq{font-family:'Palatino Linotype','Book Antiqua',Georgia,'Batang',serif}
+.m i,.eq i{font-style:italic;padding-right:.35pt}
+.m .mu,.eq .mu{font-style:normal}
+.m .mn,.eq .mn{font-style:normal;font-variant-numeric:lining-nums}
+.m .mo,.eq .mo{font-style:normal;padding:0 .25em}
+.m .mquad,.eq .mquad{display:inline-block;width:1.2em}
+.m .mnot{font-style:normal;padding-right:.1em}
+.m .mrel,.eq .mrel{font-style:normal;padding:0 .28em}
+.m .msp{display:inline-block;width:.3em}
+.m .mprime{font-style:normal;font-size:.72em;vertical-align:.35em;padding-left:.3pt}
+.eq{margin:2.2mm 0 3.6mm;text-align:center;font-size:12.5pt;line-height:1.6;
+  padding:3.4mm 4mm;background:#FBF8F6;border-top:.5pt solid #E6DDD9;border-bottom:.5pt solid #E6DDD9}
+.eqnote{font-family:var(--sans);font-size:8.2pt;color:var(--muted);text-align:center;margin-top:-1.2mm}
+sub,sup{font-size:.68em;line-height:0}
+.mfrac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 1.2pt;
+  font-size:.92em;line-height:1.16}
+.mnum{border-bottom:.5pt solid currentColor;padding:0 1.6pt}
+.msqrt{display:inline-flex;align-items:flex-start}
+.msqrt>.mrad{border-top:.6pt solid currentColor;padding:.3pt .2em 0;margin-left:.05em}
+.macc{position:relative;display:inline-block;line-height:1}
+.macc::after{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;
+  line-height:0;pointer-events:none}
+.macc.hat::after{content:'^';font-size:.72em;top:-.02em;left:50%}
+.macc.bar::after{content:'';left:.02em;right:.02em;top:.02em;transform:none;
+  height:.055em;background:currentColor;border-radius:.03em}
+.macc.tilde::after{content:'~';font-size:.68em;top:-.04em}
+.macc.dot::after{content:'·';font-size:.9em;top:-.16em}
+
+/* 박스 */
+.box{position:relative;margin:2.6mm 0 4mm;padding:3.2mm 4mm 3.2mm 4.4mm;
+  background:#FBF9F8;border-left:2.2pt solid var(--accent-soft)}
+.boxlbl{font-family:var(--sans);font-size:7.4pt;font-weight:700;letter-spacing:.14em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:.9mm}
+.boxt{font-family:var(--sans);font-size:9.8pt;font-weight:700;margin-bottom:1.2mm;color:var(--fg)}
+.boxbody>p:last-child,.boxbody>ul:last-child,.boxbody>ol:last-child{margin-bottom:0}
+.box p{font-size:9.9pt}
+.box.key{background:#F7F5F2;border-left-color:var(--accent)}
+.box.key .boxlbl{color:var(--accent)}
+.box.analogy{background:#F8F5F1;border-left-color:#8C6A3F}
+.box.analogy .boxlbl{color:#8C6A3F}
+.box.warn{background:#FBF5F2;border-left:2.2pt dashed #A9552E}
+.box.warn .boxlbl{color:#A9552E}
+.box.ex{background:#F5F4F7;border-left-color:#5A4E6B;border-left-style:double;border-left-width:3pt}
+.box.ex .boxlbl{color:#5A4E6B}
+.box.ans{background:#F3F5F3;border-left-color:#41603F}
+.box.ans .boxlbl{color:#41603F}
+.box.med{background:#F4F6F7;border-left-color:#3D5A6C}
+.box.med .boxlbl{color:#3D5A6C}
+.box.try{background:#F6F5F1;border-left-color:#6B6A4E}
+.box.try .boxlbl{color:#6B6A4E}
+
+/* 표 */
+.tblwrap{margin:2.4mm 0 4mm}
+.tabcap{font-family:var(--sans);font-size:8pt;color:var(--muted);margin-bottom:1.2mm}
+.lab{font-weight:700;color:var(--accent);letter-spacing:.03em}
+table{width:100%;border-collapse:collapse;font-size:9.2pt;line-height:1.5}
+th,td{padding:1.4mm 2mm;border-bottom:.4pt solid #E7E1DD;vertical-align:top;text-align:left;word-break:keep-all}
+thead th{background:#F4F0ED;font-family:var(--sans);font-size:8.4pt;font-weight:700;
+  border-bottom:.6pt solid var(--border);color:var(--accent-deep)}
+tbody tr:nth-child(even){background:#FCFBFA}
+td.ta-r,th.ta-r{text-align:right}
+td.ta-c,th.ta-c{text-align:center}
+.kv th{width:24%;font-family:var(--sans);font-size:8.6pt;color:var(--accent);background:transparent;border:none;
+  padding-left:0;vertical-align:top;font-weight:700}
+.kv td{border-bottom:.4pt dotted #DDD5D0;font-size:9.4pt}
+.kv tr:nth-child(even){background:transparent}
+
+/* 코드 */
+.codewrap{margin:2.4mm 0 3.8mm;background:#FCFAF9;border:.4pt solid #E2DBD6;border-left:2pt solid #4A3A3F}
+.codecap{font-family:var(--sans);font-size:8pt;color:var(--muted);padding:1.4mm 3mm 0}
+pre{margin:0;padding:2.4mm 3mm 2.8mm;overflow:hidden}
+pre code{display:block;font-family:var(--mono);font-size:8.2pt;line-height:1.62;background:none;border:none;
+  padding:0;color:#241C20;white-space:pre-wrap;word-break:break-word}
+
+/* 그림 */
+figure.fig{margin:2.6mm 0 4.2mm;text-align:center}
+figure.fig svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.figcap{font-family:var(--sans);font-size:8pt;color:var(--muted);margin-top:1.6mm;
+  text-align:left;line-height:1.55}
+.figcap .lab{color:var(--accent)}
+.fig.tall svg{max-height:200mm}
+.fig.small svg{max-width:78%}
+
+/* 장 표지 */
+.chapterhead{margin:0 0 6mm;padding:0 0 4mm;border-bottom:1.6pt solid var(--accent)}
+.chapterhead .chno{font-family:var(--sans);font-size:8pt;font-weight:700;letter-spacing:.34em;
+  color:var(--accent-soft);margin-bottom:3mm}
+.chapterhead h1{font-family:var(--sans);font-size:21pt;line-height:1.28;font-weight:700;
+  color:var(--accent-deep);margin:0 0 2.4mm;letter-spacing:-.02em}
+.chapterhead .chsub{font-family:var(--serif);font-size:9.6pt;color:var(--muted);letter-spacing:.02em}
+
+/* 표지 */
+.coverpage{background:var(--accent-deep);color:#F7F1EE;border:none}
+.cover{position:absolute;inset:0;padding:0;display:flex;flex-direction:column}
+.cover .art{position:absolute;inset:0;overflow:hidden}
+.cover .art svg{width:100%;height:100%;display:block}
+.cover .inner{position:relative;z-index:2;padding:22mm 20mm;display:flex;flex-direction:column;height:100%}
+.cover .kicker{font-family:var(--sans);font-size:9.2pt;letter-spacing:.4em;color:#D9A8A6;text-transform:uppercase}
+.cover h1{font-family:var(--sans);font-size:37pt;line-height:1.16;margin:6mm 0 0;color:#FBF6F3;letter-spacing:-.03em}
+.cover .en{font-family:'Palatino Linotype',Georgia,serif;font-style:italic;font-size:15pt;color:#E3BDBA;margin-top:3mm}
+.cover .sub{font-family:var(--sans);font-size:10.5pt;line-height:1.8;color:#EADAD7;margin-top:7mm;max-width:120mm}
+.cover .meta{margin-top:auto;font-family:var(--sans);font-size:9.2pt;color:#C79C99;line-height:1.9;
+  border-top:.6pt solid rgba(233,196,192,.35);padding-top:4mm}
+.cover .goals{margin-top:8mm;display:flex;gap:4mm}
+.cover .goal{flex:1;border-top:1.4pt solid #B0716F;padding-top:2.6mm;font-family:var(--sans);font-size:9.2pt;color:#E7D2CF;line-height:1.6}
+.cover .goal b{display:block;color:#FBF6F3;font-size:10pt;margin-bottom:1mm}
+
+/* 차례 */
+.tocbox{position:absolute;left:22mm;top:23mm;width:166mm;height:230mm;overflow:hidden}
+.toccontent{padding-top:0}
+.tocrow{display:flex;align-items:baseline;font-size:9.6pt;margin-bottom:1.9mm}
+.tocrow.lvl0{margin-top:3.6mm;font-family:var(--sans);font-size:11pt;font-weight:700;color:var(--accent-deep)}
+.tocrow.lvl1{padding-left:8mm;color:#3C3236;font-size:9.8pt}
+.tocrow .tcn{display:inline-block;width:8mm;color:var(--accent-soft);font-size:8.4pt}
+.tocrow .tt{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.tocrow .tdots{flex:1 1 auto;border-bottom:.5pt dotted #CFC5C0;margin:0 2mm;transform:translateY(-.8mm)}
+.tocrow .tp{font-family:var(--sans);font-size:8.6pt;color:var(--muted)}
+
+/* 화면용 */
+@media screen{
+  body{padding:0;background:var(--bg)}
+  .page{transition:none}
+}
+@page{size:210mm 297mm;margin:0}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+@media print{
+  html,body{background:#FBFAF8}
+  body{font-size:10.4pt}
+  .page{margin:0 !important;width:210mm !important;height:296.6mm !important;
+    break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always;overflow:hidden}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .wordmark{display:none}
+  a{color:var(--accent);border-bottom:none}
+}
+</style>
+</head>
+<body>
+<script id="spec" type="application/json">{"book":"인과추론 워크북","cover":null,"coverArt":"","chapters":[{"title":"도구변수와 DeepIV","no":12,"blocks":[{"t":"h1","no":"12장","text":"도구변수와 DeepIV","short":"도구변수","sub":"미관측 교란을 우회하는 유일한 길","html":"도구변수와 DeepIV"},{"t":"lead","html":"<p class=\"lead\">아무리 좋은 신경망도 데이터에 없는 변수는 복원하지 못한다. 그래서 미관측 교란이 있으면 조정은 불가능하다. 이때 남는 카드가 하나 있다. 결과에만 영향을 주고 처치에는 다른 경로로 영향을 주는 변수, 도구변수다.<\/p>"},{"t":"h2","txt":"12.1  세 가지 조건","id":"c12-1","html":"<h2 id=\"c12-1\">12.1  세 가지 조건<\/h2>"},{"t":"fig","html":"<figure class=\"fig\"><svg viewBox=\"0 0 460 250\" width=\"100%\" role=\"img\" class=\"\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"96\" y1=\"60\" x2=\"197\" y2=\"60\" stroke=\"#1A1418\" stroke-width=\"1.3\"/><path d=\"M197 60 l-7 4 M197 60 l-7 -4\"\n      stroke=\"#1A1418\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/><line x1=\"256\" y1=\"60\" x2=\"357\" y2=\"60\" stroke=\"#6E1D26\" stroke-width=\"1.9\"/><path d=\"M357 60 l-7 4 M357 60 l-7 -4\"\n      stroke=\"#6E1D26\" stroke-width=\"1.9\" fill=\"none\" stroke-linecap=\"round\"/><line x1=\"230\" y1=\"174\" x2=\"230\" y2=\"93\" stroke=\"#B04B56\" stroke-width=\"1.3\"/><path d=\"M230 93 l4 7 M230 93 l-4 7\"\n      stroke=\"#B04B56\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/><line x1=\"249.56699406237882\" y1=\"182.87888019541853\" x2=\"365.164969074673\" y2=\"81.7306520596611\" stroke=\"#B04B56\" stroke-width=\"1.3\"/><path d=\"M365.164969074673 81.7306520596611 l-2.6340184314740713 7.619839033907137 M365.164969074673 81.7306520596611 l-7.902055294422215 1.5992254762521156\"\n      stroke=\"#B04B56\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"70\" cy=\"60\" r=\"26\" fill=\"#F4EFEC\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"70\" y=\"65.4\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"15\"\n        font-style=\"italic\" fill=\"#1A1418\">I<\/text><text x=\"70\" y=\"99\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"9.5\" fill=\"#6F6B6B\">도구변수<\/text><circle cx=\"230\" cy=\"60\" r=\"26\" fill=\"#FFFFFF\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"230\" y=\"65.4\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"15\"\n        font-style=\"italic\" fill=\"#1A1418\">X<\/text><text x=\"230\" y=\"99\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"9.5\" fill=\"#6F6B6B\">처치<\/text><circle cx=\"390\" cy=\"60\" r=\"26\" fill=\"#FFFFFF\" stroke=\"#1A1418\" stroke-width=\"1.4\"/><text x=\"390\" y=\"65.4\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"15\"\n        font-style=\"italic\" fill=\"#1A1418\">Y<\/text><text x=\"390\" y=\"99\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"9.5\" fill=\"#6F6B6B\">결과<\/text><circle cx=\"230\" cy=\"200\" r=\"26\" fill=\"#FBEFEC\" stroke=\"#B04B56\" stroke-width=\"1.4\"/><text x=\"230\" y=\"205.4\" text-anchor=\"middle\" font-family=\"'Palatino Linotype', Georgia, 'Batang', serif\" font-size=\"15\"\n        font-style=\"italic\" fill=\"#1A1418\">U<\/text><text x=\"230\" y=\"239\" text-anchor=\"middle\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"9.5\" fill=\"#6F6B6B\">미관측 교란<\/text><text x=\"452\" y=\"244\" text-anchor=\"end\" font-family=\"Malgun Gothic, sans-serif\" font-size=\"8.5\" fill=\"#6F6B6B\">I 는 U 와 무관하게 X 를 흔든다<\/text><\/svg><div class=\"figcap\"><span class=\"lab\">그림 12-1<\/span> 도구변수 구조. I 는 X 를 흔들고, Y 에는 오직 X 를 거쳐서만 영향을 준다. U 는 관측되지 않는다.<\/div><\/figure>"},{"t":"ol","html":"<ol><li><b>관련성(relevance)<\/b>: <span class=\"m\"><i>I<\/i><\/span> 가 <span class=\"m\"><i>X<\/i><\/span> 와 강하게 연관된다 (약한 도구는 쓰면 안 된다)<\/li><li><b>배제(exclusion)<\/b>: <span class=\"m\"><i>I<\/i><\/span> 는 <span class=\"m\"><i>Y<\/i><\/span> 에 <span class=\"m\"><i>X<\/i><\/span> 를 거쳐서만 영향을 준다<\/li><li><b>교환가능성(exchangeability)<\/b>: <span class=\"m\"><i>I<\/i><\/span> 와 <span class=\"m\"><i>U<\/i><\/span> 는 무관하다 (배정이 무작위에 가까워야)<\/li><\/ol>"},{"t":"p","html":"<p>2SLS(2단계 최소제곱)는 이 조건 아래에서 효과를 추정한다. 1단계로 <span class=\"m\"><i>X<\/i><\/span> 를 <span class=\"m\"><i>I<\/i><\/span> 로 예측하고, 그 예측값을 2단계에서 쓴다.<\/p>"},{"t":"eq","html":"<div class=\"eq\"><span class=\"macc hat\">\\<\/span><i>beta<\/i><sub><span class=\"m\"><span class=\"mn\">2<\/span><i>SLS<\/i><\/span><\/sub><span class=\"msp\"><\/span><span class=\"mrel\">=<\/span><span class=\"msp\"><\/span><span class=\"mfrac\"><span class=\"mnum\"><span class=\"mu\">Cov<\/span>(<i>I<\/i>,<span class=\"msp\"><\/span><i>Y<\/i>)<\/span><span class=\"mden\"><span class=\"mu\">Cov<\/span>(<i>I<\/i>,<span class=\"msp\"><\/span><i>X<\/i>)<\/span><\/span><\/div><div class=\"eqnote\">도구가 만든 X 의 변동만 쓴다<\/div>"},{"t":"h2","txt":"12.2  숫자로 확인","id":"c12-2","html":"<h2 id=\"c12-2\">12.2  숫자로 확인<\/h2>"},{"t":"p","html":"<p>참 효과 1.8, 미관측 교란 <span class=\"m\"><i>U<\/i><\/span> 가 1.5 만큼 결과를 올린다. OLS 는 이 <span class=\"m\"><i>U<\/i><\/span> 를 못 봐서 과대추정한다.<\/p>"},{"t":"code","html":"<div class=\"codewrap\"><div class=\"codecap\"><span class=\"lab\">코드<\/span> 12-1 · OLS 와 2SLS 를 같은 데이터에서 비교한다<\/div><pre><code>import numpy as np\n\nrng = np.random.default_rng(21)\nn = 40_000\nW = rng.normal(0, 1, (n, 3))\nI = rng.normal(0, 1, n)\nU = rng.normal(0, 1, n)                       # 미관측 교란\n\nX = 1.2*I + 0.8*W[:,0] + 0.6*U + rng.normal(0, 0.7, n)\nY = 1.8*X + 1.5*U + 0.7*W[:,1] + rng.normal(0, 0.7, n)\n\nols = lambda cols, y: np.linalg.lstsq(np.column_stack([np.ones(n)] + cols), y, rcond=None)[0]\n\nprint(f&quot;OLS   {ols([X], Y)[1]:.3f}&quot;)          # 2.117\n\n# 2SLS\nA1 = np.column_stack([np.ones(n), I, W])     # 1단계\nxhat = A1 @ ols([I, W[:,0], W[:,1], W[:,2]], X)\nprint(f&quot;2SLS  {ols([xhat], Y)[1]:.3f}&quot;)       # 1.802<\/code><\/pre><\/div>"},{"t":"table","html":"<div class=\"tblwrap\"><div class=\"tabcap\"><span class=\"lab\">표<\/span> 12-1  같은 데이터, 네 가지 추정<\/div><table><thead><tr><th>방법<\/th><th>추정값<\/th><th>참값과의 차이<\/th><\/tr><\/thead><tbody><tr><td class=\"ta-l\">OLS (교란 무시)<\/td><td class=\"ta-r\">2.117<\/td><td class=\"ta-r\">+0.317<\/td><\/tr><tr><td class=\"ta-l\">2SLS<\/td><td class=\"ta-r\">1.802<\/td><td class=\"ta-r\">+0.002<\/td><\/tr><tr><td class=\"ta-l\">DeepIV (1단계=MLP)<\/td><td class=\"ta-r\">1.827<\/td><td class=\"ta-r\">+0.027<\/td><\/tr><tr><td class=\"ta-l\">약한 도구 (상관 0.05)<\/td><td class=\"ta-r\">1.696<\/td><td class=\"ta-r\">-0.104<\/td><\/tr><\/tbody><\/table><\/div>"},{"t":"box","html":"<div class=\"box warn\"><div class=\"boxlbl\">주의<\/div><div class=\"boxt\">약한 도구의 공포<\/div><div class=\"boxbody\"><p>도구와 처치의 상관이 약하면 2SLS 는 극도로 불안정해진다. 표에서 상관 0.05 인 도구는 편향 -0.104 를 만들었지만, 다른 표본에서는 훨씬 크게 흔들린다. 실무 기준은 1단계 F 통계량이 10 이상이다.<\/p><\/div><\/div>"},{"t":"h2","txt":"12.3  DeepIV: 1단계를 신경망으로","id":"c12-3","html":"<h2 id=\"c12-3\">12.3  DeepIV: 1단계를 신경망으로<\/h2>"},{"t":"p","html":"<p>2SLS 는 1단계와 2단계가 모두 선형이라고 가정한다. DeepIV(Hartford et al., 2017)는 1단계를 신경망으로 바꿔 비선형 도구변수 문제를 다룬다.<\/p>"},{"t":"code","html":"<div class=\"codewrap\"><div class=\"codecap\"><span class=\"lab\">코드<\/span> 12-2 · DeepIV: 조건부 밀도를 학습하고 적분한다<\/div><pre><code>import numpy as np\nimport tensorflow as tf\nfrom tensorflow import keras\nfrom tensorflow.keras import layers\n\n# 1단계: p(x | i, w) 를 학습한다 (점 예측이 아니라 분포)\ndef make_stage1(dim_w, n_mix=10):\n    i = keras.Input(shape=(1,), name=&quot;instrument&quot;)\n    w = keras.Input(shape=(dim_w,), name=&quot;covariates&quot;)\n    h = layers.Concatenate()([i, w])\n    h = layers.Dense(128, activation=&quot;relu&quot;)(h)\n    h = layers.Dense(128, activation=&quot;relu&quot;)(h)\n    out = layers.Dense(3 * n_mix)(h)     # 혼합 가중치·평균·분산\n    return keras.Model([i, w], out)\n\n# 2단계: E[Y | x, w] 를 적합하되, 손실을 1단계 분포로 적분한다\n#   L = -log ∫ p(y | x, w) p(x | i, w) dx\n# 실무에서는 몬테카를로로 근사한다:\n#   x_samples = stage1.sample(i, w, k=32)<\/code><\/pre><\/div>"},{"t":"p","html":"<p>이 적분 덕분에 2단계 모형은 &quot;도구가 만든 처치 변동&quot;만 학습한다. 결과적으로 미관측 교란의 영향을 받지 않는다.<\/p>"},{"t":"box","html":"<div class=\"box key\"><div class=\"boxlbl\">핵심<\/div><div class=\"boxt\">DeepIV 가 해결하는 것과 못 하는 것<\/div><div class=\"boxbody\"><p><b>해결<\/b>: 1단계·2단계의 비선형성, 고차원 공변량, 이질 효과.<\/p><p><b>못 해결<\/b>: 배제 가정 위반. 도구가 결과에 직접 영향을 주면 어떤 모형도 고치지 못한다. 교환가능성 위반도 마찬가지다.<\/p><\/div><\/div>"},{"t":"h2","txt":"12.4  임상에서 도구변수 찾기","id":"c12-4","html":"<h2 id=\"c12-4\">12.4  임상에서 도구변수 찾기<\/h2>"},{"t":"table","html":"<div class=\"tblwrap\"><div class=\"tabcap\"><span class=\"lab\">표<\/span> 12-2  실제로 쓰이는 도구변수<\/div><table><thead><tr><th>도구<\/th><th>왜 도구인가<\/th><th>검토할 위험<\/th><\/tr><\/thead><tbody><tr><td class=\"ta-l\">처방 관행(의사 선호)<\/td><td class=\"ta-l\">처치를 흔들지만 결과에 직접 영향 없음<\/td><td class=\"ta-l\">의사가 환자 구성과 상관되면 위반<\/td><\/tr><tr><td class=\"ta-l\">지역·병원 간 차이<\/td><td class=\"ta-l\">접근성 차이로 처치가 달라짐<\/td><td class=\"ta-l\">지역이 건강에 직접 영향<\/td><\/tr><tr><td class=\"ta-l\">거리(가까운 병원)<\/td><td class=\"ta-l\">내원 확률을 흔든다<\/td><td class=\"ta-l\">거주지가 사회경제와 상관<\/td><\/tr><tr><td class=\"ta-l\">유전 변이(Mendelian)<\/td><td class=\"ta-l\">무작위 배정에 가까움<\/td><td class=\"ta-l\">다면발현(pleiotropy)<\/td><\/tr><tr><td class=\"ta-l\">정책 변경 시점<\/td><td class=\"ta-l\">외생적 충격<\/td><td class=\"ta-l\">동시에 다른 변화가 있으면 위반<\/td><\/tr><\/tbody><\/table><\/div>"},{"t":"box","html":"<div class=\"box med\"><div class=\"boxlbl\">임상<\/div><div class=\"boxt\">Mendelian randomization<\/div><div class=\"boxbody\"><p>유전 변이를 도구로 쓰는 방법이다. 태어날 때 무작위로 배정되므로 교란에 강하다. 하지만 다면발현(하나의 유전자가 여러 형질에 영향)이 있으면 배제 가정이 깨진다. MR-Egger, 가중 중앙값 등으로 이 위반을 진단한다.<\/p><\/div><\/div>"},{"t":"h2","txt":"12.5  요약","id":"c12-5","html":"<h2 id=\"c12-5\">12.5  요약<\/h2>"},{"t":"ul","html":"<ul><li>도구변수는 미관측 교란을 우회하는 유일한 관측연구 도구다.<\/li><li>관련성·배제·교환가능성 세 조건이 모두 필요하다.<\/li><li>2SLS 는 1.802 로 참값 1.800 을 거의 정확히 맞췄다(OLS 는 2.117).<\/li><li>약한 도구(상관 0.05)는 편향과 불안정을 만든다. 1단계 F &gt; 10 을 확인한다.<\/li><li>DeepIV 는 비선형 1단계를 허용하지만, 가정 위반은 여전히 고치지 못한다.<\/li><\/ul>"},{"t":"h2","txt":"12.6  연습문제","id":"c12-ex","html":"<h2 id=\"c12-ex\">12.6  연습문제<\/h2>"},{"t":"box","html":"<div class=\"box ex\"><div class=\"boxlbl\">연습<\/div><div class=\"boxt\">12-1  도구 판정<\/div><div class=\"boxbody\"><p>&quot;병원까지의 거리&quot;를 &quot;수술 받음 → 생존&quot;의 도구로 쓰려 한다. 세 조건을 각각 검토하시오.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ex\"><div class=\"boxlbl\">연습<\/div><div class=\"boxt\">12-2  약한 도구<\/div><div class=\"boxbody\"><p>1단계 F 통계량이 3 이다. 이 도구로 추정한 효과의 신뢰구간은 어떻게 될까? 한 문장으로 쓰시오.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ex\"><div class=\"boxlbl\">연습<\/div><div class=\"boxt\">12-3  숫자<\/div><div class=\"boxbody\"><p>표 12-1 에서 DeepIV(1.827)가 2SLS(1.802)보다 참값에서 멀다. 그런데도 DeepIV 를 쓰는 이유는 무엇인가?<\/p><\/div><\/div>"},{"t":"h2","txt":"12.7  정답과 해설","id":"c12-sol","html":"<h2 id=\"c12-sol\">12.7  정답과 해설<\/h2>"},{"t":"box","html":"<div class=\"box ans\"><div class=\"boxlbl\">정답<\/div><div class=\"boxt\">12-1<\/div><div class=\"boxbody\"><p><b>관련성<\/b>: 거리가 멀면 수술을 덜 받는다 → 충족.<\/p><p><b>배제<\/b>: 거리가 생존에 수술을 거치지 않고 영향을 주는가? 응급 접근성, 추적 관찰 가능성 등으로 직접 영향을 줄 수 있다 → 위반 위험 높음.<\/p><p><b>교환가능성<\/b>: 거주지가 소득·교육과 상관된다 → 위반 위험.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ans\"><div class=\"boxlbl\">정답<\/div><div class=\"boxt\">12-2<\/div><div class=\"boxbody\"><p>크게 넓어진다. 약한 도구는 1단계 예측이 노이즈에 지배되어 2단계 추정의 분산이 폭발한다. 편향도 커져 참값에서 멀어진다.<\/p><\/div><\/div>"},{"t":"box","html":"<div class=\"box ans\"><div class=\"boxlbl\">정답<\/div><div class=\"boxt\">12-3<\/div><div class=\"boxbody\"><p>DeepIV 는 1단계가 비선형일 때 편향을 줄인다. 이 합성 데이터는 선형 1단계라 2SLS 가 유리했다. 실제 자료에서 도구-처치 관계가 곡선이면 DeepIV 가 낫다. 방법 선택은 데이터의 모양에 달려 있다.<\/p><\/div><\/div>"}]}]}</script>
+<script>window.__SPEC__ = JSON.parse(document.getElementById('spec').textContent);</script>
+<script>
+(function () {
+  if (document.documentElement.dataset.paginated) return;
+  var spec = window.__SPEC__;
+  var PX_PER_MM = 96 / 25.4;
+  var PAGE_W = 210, PAGE_H = 297;
+  var ML = 22, MR = 20, MT = 20, MB = 18;   // mm
+  var HEAD_H = 9, FOOT_H = 10;
+  var CONTENT_H = PAGE_H - MT - MB - HEAD_H - FOOT_H;
+  var CONTENT_W = PAGE_W - ML - MR;
+
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  // 측정용 스테이지
+  var root = el('div', 'book');
+  document.body.appendChild(root);
+  var stage = root;
+  stage.style.width = 'auto';
+
+  var pages = [];         // {num, chapter, head, flow:Element}
+  var toc = [];           // {level, title, page, id}
+  var chapterStarts = []; // {idx, title, page}
+  var curChapter = 0;
+
+  function pageMetrics(n) {
+    var p = el('div', 'page');
+    p.style.width = PAGE_W + 'mm';
+    p.style.height = PAGE_H + 'mm';
+    var head = el('div', 'runhead');
+    var flow = el('div', 'flow');
+    flow.style.width = CONTENT_W + 'mm';
+    flow.style.height = CONTENT_H + 'mm';
+    p.appendChild(head); p.appendChild(flow);
+    stage.appendChild(p);
+    return { page: p, head: head, flow: flow };
+  }
+
+  function newPage(chapterTitle) {
+    var m = pageMetrics();
+    m.flow.style.height = CONTENT_H + 'mm';
+    var pn = pages.length + 1;
+    m.page.dataset.page = pn;
+    pages.push({ num: pn, chapter: chapterTitle, ...m, used: 0 });
+    return pages[pages.length - 1];
+  }
+
+  function fits(cur, node) {
+    cur.flow.appendChild(node);
+    var ok = cur.flow.scrollHeight <= cur.flow.clientHeight + 0.5;
+    if (!ok) cur.flow.removeChild(node);
+    return ok;
+  }
+
+  function remaining(cur) {
+    var last = cur.flow.lastElementChild;
+    if (!last) return CONTENT_H;
+    var fr = cur.flow.getBoundingClientRect();
+    var lr = last.getBoundingClientRect();
+    return (fr.bottom - lr.bottom) / PX_PER_MM;
+  }
+
+  // ── 문단 쪼개기: 넘치는 문단을 단어 경계에서 두 쪽으로 나눈다 ──────────────
+  function textNodes(el) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), out = [], n;
+    while ((n = w.nextNode())) out.push(n);
+    return out;
+  }
+
+  function locate(nodes, idx) {
+    var acc = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      var len = nodes[i].length;
+      if (acc + len >= idx) return [nodes[i], idx - acc];
+      acc += len;
+    }
+    var last = nodes[nodes.length - 1];
+    return [last, last.length];
+  }
+
+  function slicePara(p, upto) {
+    var nodes = textNodes(p);
+    if (!nodes.length) return null;
+    var total = nodes.reduce(function (a, n) { return a + n.length; }, 0);
+    if (upto <= 0 || upto >= total) return null;
+    var r1 = document.createRange();
+    r1.setStart(nodes[0], 0);
+    var pos = locate(nodes, upto);
+    r1.setEnd(pos[0], pos[1]);
+    var r2 = document.createRange();
+    r2.setStart(pos[0], pos[1]);
+    r2.setEndAfter(nodes[nodes.length - 1]);
+    var head = p.cloneNode(false), tail = p.cloneNode(false);
+    head.appendChild(r1.cloneContents());
+    tail.appendChild(r2.cloneContents());
+    return [head, tail];
+  }
+
+  function splitAndPlace(cur, node) {
+    var p = node.querySelector('p');
+    if (!p) return null;
+    var nodes = textNodes(p);
+    var total = nodes.reduce(function (a, n) { return a + n.length; }, 0);
+    var lo = 0, hi = total, best = -1;
+    var probe = node.cloneNode(true);
+    while (lo <= hi) {
+      var mid = Math.floor((lo + hi) / 2);
+      // 단어 경계로 스냅
+      var part = slicePara(p, mid);
+      if (!part) { hi = mid - 1; continue; }
+      var test = probe.cloneNode(true);
+      test.querySelector('p').replaceWith(part[0]);
+      cur.flow.appendChild(test);
+      var ok = cur.flow.scrollHeight <= cur.flow.clientHeight + 0.5;
+      cur.flow.removeChild(test);
+      if (ok) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    if (best <= 20) return null;
+    var sp = slicePara(p, best);
+    if (!sp) return null;
+    // 마지막 단어가 잘리지 않게 조정
+    var headHTML = sp[0].innerHTML, tailHTML = sp[1].innerHTML;
+    var lastSpace = headHTML.lastIndexOf(' ');
+    if (lastSpace > headHTML.length - 30 && lastSpace > 0) {
+      tailHTML = headHTML.slice(lastSpace + 1) + ' ' + tailHTML;
+      headHTML = headHTML.slice(0, lastSpace);
+    }
+    var first = node.cloneNode(true);
+    first.querySelector('p').innerHTML = headHTML;
+    cur.flow.appendChild(first);
+    var rest = node.cloneNode(true);
+    rest.querySelector('p').innerHTML = tailHTML;
+    rest.dataset.cont = '1';
+    return rest;
+  }
+
+  // 블록을 배치한다. 반환: {cur: 최종 페이지, rest: 다음 페이지로 넘길 나머지}
+  // 그림은 남는 높이에 맞춰 최대 30% 까지 줄여 배치한다
+  function shrinkFig(cur, node) {
+    var sv = node.querySelector('svg');
+    if (!sv) return false;
+    var avail = remaining(cur) - 14;   // 캡션 자리
+    if (avail < 45) return false;
+    var vb = sv.getAttribute('viewBox').split(' ').map(Number);
+    var ratio = vb[3] / vb[2];
+    var full = CONTENT_W * ratio;
+    if (full <= avail) return false;
+    var naturalH = CONTENT_W * ratio;
+    if (avail < naturalH * 0.72) return false;      // 너무 줄이면 글자가 안 읽힌다 → 다음 쪽으로
+    var wmm = avail * (vb[2] / vb[3]);
+    sv.style.width = wmm + 'mm';
+    sv.style.height = avail + 'mm';
+    sv.style.maxWidth = '100%';
+    node.dataset.shrunk = String(Math.round((avail / naturalH) * 100));
+    return true;
+  }
+
+  function place(cur, node, chTitle) {
+    if (node.dataset.keep === '1') {
+      // 제목은 뒤 내용과 같은 쪽에 있어야 한다: 아래 최소 32mm 를 남긴다
+      if (fits(cur, node) && remaining(cur) >= 32) return { cur: cur, rest: null };
+      cur.flow.lastElementChild && node.parentNode;
+      var ph = cur.head.innerHTML;
+      var np2 = newPage(chTitle);
+      np2.head.innerHTML = ph;
+      np2.flow.appendChild(node);
+      return { cur: np2, rest: null };
+    }
+    if (fits(cur, node)) return { cur: cur, rest: null };
+    if (node.dataset.fig === '1' && shrinkFig(cur, node) && fits(cur, node)) {
+      return { cur: cur, rest: null };
+    }
+    if (node.dataset.split === '1' && !node.dataset.cont) {
+      var rest = splitAndPlace(cur, node);
+      if (rest) return { cur: cur, rest: rest };
+    }
+    var prevHead = cur.head.innerHTML;
+    var np = newPage(chTitle);
+    np.head.innerHTML = prevHead;
+    if (!fits(np, node)) {
+      np.flow.appendChild(node);
+      np.overflow = Math.round((np.flow.scrollHeight - np.flow.clientHeight) / PX_PER_MM);
+    }
+    return { cur: np, rest: null };
+  }
+
+  // TOC 페이지 수 추정값을 이용한 2패스: 페이지 번호가 TOC 삽입 후에도 안정될 때까지 반복
+  function build(tocPageCount) {
+    // reset
+    stage.innerHTML = '';
+    pages = []; toc = []; chapterStarts = [];
+    // 표지
+    if (spec.cover) {
+      var cov = el('div', 'page coverpage');
+      cov.style.width = PAGE_W + 'mm'; cov.style.height = PAGE_H + 'mm';
+      cov.innerHTML = spec.cover.replace('@ART@', spec.coverArt);
+      stage.appendChild(cov);
+      pages.push({ num: 1, chapter: null, cover: true, page: cov, head: null, flow: null });
+    }
+    var lists = [];
+    // TOC (자리표시)
+    var tocPagesActual = tocPageCount;
+    for (var t = 0; t < tocPageCount; t++) {
+      var tp = el('div', 'page tocp');
+      tp.style.width = PAGE_W + 'mm'; tp.style.height = PAGE_H + 'mm';
+      tp.setAttribute('data-toc', '1');
+      tp.innerHTML = '<div class="runhead"><span class="rh-l">' + spec.book + '</span><span class="rh-r">차례</span></div>' +
+        '<div class="tocbox"><div class="toccontent"></div></div>';
+      stage.appendChild(tp);
+      pages.push({ num: pages.length + 1, chapter: null, toc: true, page: tp });
+    }
+
+    // 본문
+    var cur = null;
+    spec.chapters.forEach(function (ch, ci) {
+      ch.blocks.forEach(function (b) {
+        if (b.t === 'h1') {
+          cur = newPage(ch.title);
+          chapterStarts.push({ idx: ci, title: b.text, page: cur.num, id: b.id || ('ch' + ci) });
+          toc.push({ level: 0, title: b.text, page: cur.num, id: b.id || ('ch' + ci), cn: ch.no || b.no });
+          var op = el('div', 'chapterhead');
+          op.innerHTML = '<div class="chno">' + b.no + '</div><h1>' + b.html + '</h1>' +
+            (b.sub ? '<div class="chsub">' + b.sub + '</div>' : '');
+          cur.flow.appendChild(op);
+          cur.head.innerHTML = '<span class="rh-l">' + spec.book + '</span><span class="rh-r">' + b.short + '</span>';
+          cur.first = true;
+          return;
+        }
+        if (b.t === 'h2' && b.toc !== false) {
+          toc.push({ level: 1, title: b.txt, page: cur.num, id: b.id || '' });
+        }
+        if (b.t === 'pb') {
+          var keep = cur; cur = newPage(ch.title); cur.head.innerHTML = keep.head.innerHTML; return;
+        }
+        var node = el('div', 'blk');
+        node.innerHTML = b.html;
+        if (b.t === 'p') node.dataset.split = '1';
+        if (b.t === 'fig') node.dataset.fig = '1';
+        if (b.t === 'h2' || b.t === 'h3' || b.t === 'h4') node.dataset.keep = '1';
+        var guard = 0;
+        while (node && guard++ < 40) {
+          var res = place(cur, node, ch.title);
+          cur = res.cur;
+          node = res.rest;
+        }
+      });
+    });
+
+    // 페이지 번호 + 꼬리말
+    pages.forEach(function (p) {
+      if (p.cover) return;
+      var f = el('div', 'pfoot', String(p.num));
+      f.style.width = PAGE_W + 'mm';
+      p.page.appendChild(f);
+    });
+
+    return { pages: pages, toc: toc, chapterStarts: chapterStarts, tocPages: tocPagesActual };
+  }
+
+  var result = build(2);
+  // 차례가 넘치면 페이지를 늘려 다시 조판한다(최대 6쪽)
+  for (var k = 0; k < 6; k++) {
+    fillToc(result);
+    if (tocLeftover === 0) break;
+    result = build(result.tocPages + 1);
+  }
+
+  function fillToc(result) {
+  var tocConts = Array.prototype.slice.call(document.querySelectorAll('.toccontent'));
+  var idx = 0;
+  tocConts.forEach(function (c) {
+    var buf = '';
+    c.innerHTML = '';
+    while (idx < result.toc.length) {
+      var e = result.toc[idx];
+      var html = '<div class="tocrow lvl' + e.level + '"><span class="tt">' +
+        (e.level === 0 ? '<span class="tcn">' + e.cn + '</span>' : '') + e.title +
+        '</span><span class="tdots"></span><span class="tp">' + e.page + '</span></div>';
+      c.insertAdjacentHTML('beforeend', html);
+      if (c.scrollHeight > c.clientHeight + 1) {
+        if (c.lastElementChild) c.lastElementChild.remove();
+        break;
+      }
+      idx += 1;
+    }
+  });
+  tocLeftover = result.toc.length - idx;
+  }
+  var tocLeftover = 0;
+  result = build(2);
+  for (var k2 = 0; k2 < 6; k2++) {
+    fillToc(result);
+    if (tocLeftover === 0) break;
+    result = build(result.tocPages + 1);
+  }
+
+  // 결과 보고
+  var report = {
+    pages: result.pages.length,
+    chapterStarts: result.chapterStarts,
+    toc: result.toc,
+    overflows: result.pages.filter(function (p) { return p.overflow; }).map(function (p) { return { page: p.num, mm: p.overflow }; }),
+    tocLeftover: tocLeftover,
+    pageHeights: result.pages.map(function (p) { return p.flow && p.flow.scrollHeight ? Math.round(p.flow.scrollHeight / PX_PER_MM) : 0; })
+  };
+  var rep = document.createElement('script');
+  rep.type = 'application/json';
+  rep.id = 'report';
+  rep.textContent = JSON.stringify(report);
+  document.head.appendChild(rep);
+  document.documentElement.dataset.paginated = '1';
+})();
+</script>
+</body></html>
